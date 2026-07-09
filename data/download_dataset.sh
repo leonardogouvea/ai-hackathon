@@ -11,6 +11,24 @@ set -euo pipefail
 
 DEST="$(dirname "$0")/raw/UT_HAR"
 UT_HAR_FILE_ID="1fEiI3nAoOsddR5qcJQXqz4ocM3aMAcwz"
+EXPECTED_FILES=(
+  "$DEST/UT_HAR/data/X_train.csv"
+  "$DEST/UT_HAR/data/X_val.csv"
+  "$DEST/UT_HAR/data/X_test.csv"
+  "$DEST/UT_HAR/label/y_train.csv"
+  "$DEST/UT_HAR/label/y_val.csv"
+  "$DEST/UT_HAR/label/y_test.csv"
+)
+
+already_downloaded=true
+for f in "${EXPECTED_FILES[@]}"; do
+  [ -f "$f" ] || already_downloaded=false
+done
+
+if [ "$already_downloaded" = true ]; then
+  echo "UT-HAR already present under $DEST/UT_HAR — skipping download. Delete that folder to force a re-download."
+  exit 0
+fi
 
 if ! command -v gdown >/dev/null 2>&1; then
   echo "gdown not found. Install it with: python3 -m pip install gdown" >&2
