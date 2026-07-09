@@ -1,4 +1,4 @@
-# /model
+# /model — WiFall Watch
 
 CSI data pipeline and fall detection model.
 

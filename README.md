@@ -1,15 +1,13 @@
-# Fall Detection — Privacy-First WiFi Sensing + LLM Reasoning
-
-> Product name not decided yet (see [#15](https://github.com/leonardogouvea/ai-hackathon/issues/15)) — this README will be updated once it is.
+# WiFall Watch — Privacy-First Fall Detection via WiFi + LLM Reasoning
 
 [![Hackathon](https://img.shields.io/badge/AMD%20Developer%20Hackathon-ACT%20II-red)](https://lablab.ai/ai-hackathons/amd-developer-hackathon-act-ii)
 [![Status](https://img.shields.io/badge/status-in%20development-yellow)]()
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 <!-- TODO: add a build/CI badge once a workflow exists, and a "live demo" badge once #36 is deployed -->
 
-Elderly fall detection using WiFi Channel State Information (CSI) — **zero cameras, zero
-wearables** — with an LLM reasoning layer on top that decides whether an event actually needs
-a human response.
+**WiFall Watch** detects elderly falls using WiFi Channel State Information (CSI) — **zero
+cameras, zero wearables** — with an LLM reasoning layer on top that decides whether an event
+actually needs a human response.
 
 Built for the [AMD Developer Hackathon: ACT II](https://lablab.ai/ai-hackathons/amd-developer-hackathon-act-ii)
 (lablab.ai), Track 3 (Unicorn Track), by team **Ocarina with Downtime**.
@@ -30,7 +28,7 @@ profile — and decides:
 - **OBSERVE** — log it, keep watching
 - **ALERT** — generate an emergency summary for responders and notify the family caregiver
 
-**Safety guardrail (this is the whole product thesis):** the LLM reasons, but safety never
+**Safety guardrail (this is WiFall Watch's core thesis):** the LLM reasons, but safety never
 depends on it. A high-confidence fall combined with long immobility **always** triggers an
 alert, even if the LLM call fails, times out, or returns garbage.
 
@@ -96,8 +94,8 @@ model training needs the GPU.
 > a sketch of the intended flow, not a working command.
 
 ```bash
-git clone https://github.com/leonardogouvea/ai-hackathon.git
-cd ai-hackathon
+git clone https://github.com/leonardogouvea/ai-hackathon.git wifallwatch
+cd wifallwatch
 
 cp .env.example .env    # TODO: set FIREWORKS_API_KEY once .env.example exists (#10)
 

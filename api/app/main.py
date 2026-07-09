@@ -12,7 +12,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Fall Detection API",
+    title="WiFall Watch API",
     description="Privacy-first elderly fall detection via WiFi CSI + Gemma reasoning",
     version="0.1.0",
     lifespan=lifespan,

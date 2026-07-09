@@ -1,4 +1,4 @@
-"""Train the CNN-LSTM fall detection model (#20).
+"""WiFall Watch — train the CNN-LSTM fall detection model (#20).
 
 Run from the repo root (matches model/train.Dockerfile's CMD, which runs
 this same file as `python train.py` from /workspace after `COPY model/ .`):
