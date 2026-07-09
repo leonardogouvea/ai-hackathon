@@ -1,20 +1,55 @@
 {
-  "source": "UT-HAR test set",
+  "source": "UT-HAR test set (xyanchen/WiFi-CSI-Sensing-Benchmark, MIT license)",
   "window_shape": [
     250,
     90
   ],
   "sampling_rate_hz": 100,
+  "window_duration_s": 2.5,
   "scenarios": {
     "real_fall": {
       "index": 66,
       "true_label": "fall",
-      "expected_decision": "ALERT"
+      "description": "Confirmed fall: sharp CSI transient followed by extended immobility.",
+      "expected_decision": "ALERT",
+      "predicted_class": "fall",
+      "predicted_confidence": 0.9998,
+      "all_class_probabilities": {
+        "bed": 0.0,
+        "fall": 0.9998,
+        "pickup": 0.0,
+        "run": 0.0001,
+        "sitdown": 0.0,
+        "standup": 0.0,
+        "walk": 0.0001
+      },
+      "shape": [
+        250,
+        90
+      ],
+      "validated": true
     },
     "false_positive": {
       "index": 245,
       "true_label": "sitdown",
-      "expected_decision": "IGNORE or OBSERVE"
+      "description": "Fast sit-down that mimics a fall signal but is correctly classified as non-fall. Demonstrates the system not over-alerting.",
+      "expected_decision": "IGNORE or OBSERVE",
+      "predicted_class": "sitdown",
+      "predicted_confidence": 0.4812,
+      "all_class_probabilities": {
+        "bed": 0.001,
+        "fall": 0.0142,
+        "pickup": 0.0261,
+        "run": 0.0062,
+        "sitdown": 0.4812,
+        "standup": 0.004,
+        "walk": 0.4674
+      },
+      "shape": [
+        250,
+        90
+      ],
+      "validated": true
     }
   }
 }
