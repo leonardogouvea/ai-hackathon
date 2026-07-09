@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #0e1116;
+  --surface: #171c24;
+  --mist: #e7eaee;
+  --line: #2a313c;
+  --signal: #4ec9b0;
+  --watch: #e8a23d;
+  --alarm: #db4c40;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-surface: var(--surface);
+  --color-mist: var(--mist);
+  --color-line: var(--line);
+  --color-signal: var(--signal);
+  --color-watch: var(--watch);
+  --color-alarm: var(--alarm);
+  --font-display: var(--font-fraunces);
+  --font-sans: var(--font-space-grotesk);
+  --font-mono: var(--font-plex-mono);
+}
+
+body {
+  background: var(--ink);
+  color: var(--mist);
+}
