@@ -83,9 +83,20 @@ directly on them despite the extension — plain `csv.reader` will not).
   | 5 | 320 | 40 | 40 |
   | 6 | 243 | 30 | 31 |
 
-  **Label→activity name mapping is not confirmed yet.** Multiple papers describing the original
-  UT-HAR dataset cite the 7 classes as `bed, fall, pickup, run, sitdown, standup, walk` in
-  alphabetical order, which would suggest label `1 = fall` — but neither this benchmark mirror's
-  code nor its README states the encoding explicitly, so treat that as a hypothesis, not a fact.
-  **Confirming the exact label order is the first task of #18 (EDA)** before we trust any `fall`
-  labels for training.
+  **Label→activity name mapping, confirmed via #19.** Neither this benchmark mirror's code nor
+  its README states the integer encoding explicitly, but
+  [`niyelhassan/csi-fall-dsp`](https://github.com/niyelhassan/csi-fall-dsp) — an independent
+  project training on the same underlying UT-HAR collection — hardcodes
+  `labels = ('bed', 'fall', 'pickup', 'run', 'sitdown', 'standup', 'walk')` consistently across
+  three separate files (`dp_raw.py`, `dp_time.py`, `ml_lstm.py`). That's strong third-party
+  evidence (not an official spec) that label `1 = fall`, so `model/preprocessing/labels.py`
+  (#19) uses this mapping. Sanity-check it against the class counts above once #20's model
+  starts training — if `fall` accuracy looks abnormal, re-verify this assumption first.
+
+## Preprocessing output (#19)
+
+`model/preprocessing/pipeline.py` reads this raw data, applies denoising (Hampel filter) +
+per-channel z-score normalization (fit on train only) + PCA (90 → 30 channels, retains ~98.7%
+variance), and writes model-ready tensors to `data/processed/UT_HAR/` (also gitignored). Run
+it with `python -m model.preprocessing.pipeline` from the repo root. See `model/README.md` for
+details.
