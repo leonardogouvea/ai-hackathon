@@ -132,6 +132,40 @@ Deeper docs live under [`/docs`](./docs) (folder pending [#10](https://github.co
   (TODO: [#40](https://github.com/leonardogouvea/ai-hackathon/issues/40),
   [#49](https://github.com/leonardogouvea/ai-hackathon/issues/49))
 
+## Roadmap — Zero-Hardware Deployment
+
+The hackathon version runs on a dedicated mini-device (Raspberry Pi or WiFall Watch Hub)
+plugged in at home. The product roadmap eliminates that requirement for most customers:
+
+```
+Customer opens the WiFall Watch app
+        │
+        ├── "Checking your router..."
+        │
+        ├── Router IS compatible (OpenWrt + CSI-capable chipset)
+        │         └── App installs WiFall Watch directly on the router via SSH
+        │             Zero extra hardware purchased — 2-minute setup
+        │
+        └── Router is NOT compatible
+                  └── "We recommend the WiFall Watch Hub ($49)"
+                      Pre-configured device, plug-and-play
+```
+
+**Why this works:** WiFi CSI is captured by the router's own chip — the signal already
+travels through the room. On routers running [OpenWrt](https://openwrt.org/) (TP-Link,
+Asus, Netgear and ~1,000+ compatible models), a software package can expose that CSI data
+to WiFall Watch's inference engine running locally on the router itself. No extra hardware,
+no cloud dependency, full privacy — the caregiver's app just receives the alert.
+
+**Dual revenue model (Nest-style):**
+- SaaS subscription for all users (monitoring + caregiver alerts)
+- Hardware sales for the ~40% of homes with incompatible routers
+
+Planned post-hackathon issues: router compatibility API (#85), OpenWrt CSI module (#86),
+auto-install script (#87), compatibility onboarding UI (#88), hardware recommendation screen (#89).
+
+---
+
 ## Honest limitations
 
 We'd rather say this upfront than have it discovered:
