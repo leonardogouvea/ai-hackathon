@@ -1,4 +1,4 @@
-"""CNN-LSTM fall detection model (#20).
+"""WiFall Watch — CNN-LSTM fall detection model (#20).
 
 Conv1d layers extract local temporal patterns per PCA-reduced channel,
 then a bidirectional LSTM models the sequence over time before a final
