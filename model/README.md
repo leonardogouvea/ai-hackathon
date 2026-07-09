@@ -71,3 +71,17 @@ pickup, run, sitdown, standup, walk`), but `CLAUDE.md`'s product-level taxonomy 
 a `transition` or `idle`?), this PR keeps the model's native 7-class output as-is. Collapsing it
 to the 5 product classes is a decision for whoever wires up the alert engine (#28) or evaluation
 charts (#21) — flagging it now so it doesn't get silently decided by accident.
+
+## Reproducibility (#33)
+
+- **Single documented command**: `python model/train.py` (from repo root, after the
+  preprocessing pipeline has run) — no other manual steps.
+- **Dependencies pinned**: `requirements-train.txt` pins exact versions (not just package
+  names), matching what's actually been installed and run for the results above. Bump
+  versions deliberately, don't drop the pins.
+- **Checkpoints every epoch**: `train.py` saves `model/checkpoints/epoch_N.pt` (model +
+  optimizer state + val accuracy) after every epoch, so an interrupted GPU session only loses
+  progress since the last completed epoch, not the whole run.
+- **Not yet verified on a genuinely clean instance** — only re-verified on this same dev
+  machine after reinstalling from the pinned `requirements-train.txt`. The real test (a fresh
+  AMD GPU instance, per #33's acceptance criteria) happens once #32 provisions one.
