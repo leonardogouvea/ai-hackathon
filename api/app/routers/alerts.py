@@ -3,16 +3,11 @@ from datetime import datetime
 from fastapi import APIRouter, Query
 
 from app.models.schemas import Alert
+from app.services.alert_engine import alert_engine
 
 router = APIRouter(prefix="/alerts", tags=["alerts"])
 
-_alerts: list[Alert] = []
 
-
-@router.get("")
+@router.get("", response_model=dict)
 async def get_alerts(limit: int = 50, since: datetime | None = Query(default=None)):
-    # TODO: backed by alert engine (issue #28)
-    alerts = _alerts
-    if since is not None:
-        alerts = [a for a in alerts if a.triggered_at >= since]
-    return {"alerts": list(reversed(alerts))[:limit]}
+    return {"alerts": alert_engine.get_alerts(limit=limit, since=since)}
