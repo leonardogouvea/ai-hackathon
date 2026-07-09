@@ -1,0 +1,21 @@
+{
+  "labels": [
+    "bed",
+    "fall",
+    "pickup",
+    "run",
+    "sitdown",
+    "standup",
+    "walk"
+  ],
+  "fall_label_index": 1,
+  "pca_components": 30,
+  "input_shape": [
+    1,
+    250,
+    30
+  ],
+  "val_acc": 0.9778,
+  "checkpoint": "epoch_15.pt",
+  "cpu_latency_ms": 2.57
+}
