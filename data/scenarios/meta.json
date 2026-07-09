@@ -1,0 +1,20 @@
+{
+  "source": "UT-HAR test set",
+  "window_shape": [
+    250,
+    90
+  ],
+  "sampling_rate_hz": 100,
+  "scenarios": {
+    "real_fall": {
+      "index": 66,
+      "true_label": "fall",
+      "expected_decision": "ALERT"
+    },
+    "false_positive": {
+      "index": 245,
+      "true_label": "sitdown",
+      "expected_decision": "IGNORE or OBSERVE"
+    }
+  }
+}

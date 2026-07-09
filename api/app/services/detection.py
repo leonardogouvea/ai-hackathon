@@ -1,17 +1,55 @@
-from app.models.schemas import CSIEvent
+"""Detection service — wraps the exported CNN-LSTM FallDetector for API use (#25).
+
+Maps the UT-HAR 7-class output to the 5 product-level activity classes
+used in CSIEvent (fall/lying/idle/transition/walking).
+"""
+import logging
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+
+logger = logging.getLogger(__name__)
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(_REPO_ROOT / "model"))
+
+from inference import FallDetector  # noqa: E402
+
+_UTHAR_TO_PRODUCT: dict[str, str] = {
+    "bed": "lying",
+    "fall": "fall",
+    "pickup": "transition",
+    "run": "walking",
+    "sitdown": "transition",
+    "standup": "transition",
+    "walk": "walking",
+}
 
 
 class DetectionService:
-    """Wraps the CNN-LSTM model inference. Populated in issue #20/#25."""
+    def __init__(self):
+        self._detector: FallDetector | None = None
 
-    def __init__(self, model_path: str | None = None):
-        self.model_path = model_path
-        self._model = None
+    def load(self) -> None:
+        model_path_env = os.getenv("MODEL_PATH")
+        if model_path_env:
+            export_dir = Path(model_path_env).parent
+        else:
+            export_dir = _REPO_ROOT / "model" / "exports"
+        self._detector = FallDetector(export_dir=export_dir)
+        logger.info("[detection] FallDetector loaded from %s", export_dir)
 
-    def load(self):
-        # TODO: load exported TorchScript / ONNX model (issue #20)
-        pass
+    def predict(self, window: np.ndarray) -> tuple[str, float]:
+        """Run inference on a raw CSI window (250, 90).
 
-    async def predict(self, window: list[list[float]]) -> CSIEvent:
-        # TODO: run inference on a CSI window and return a CSIEvent
-        raise NotImplementedError
+        Returns (product_class, confidence) where product_class is one of
+        fall/lying/idle/transition/walking.
+        """
+        pred = self._detector.predict(window)
+        product_class = _UTHAR_TO_PRODUCT.get(pred.class_name, "idle")
+        return product_class, pred.confidence
+
+
+detection_service = DetectionService()

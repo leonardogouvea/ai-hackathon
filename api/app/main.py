@@ -1,13 +1,15 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
 from app.routers import health, stream, events, alerts, status
+from app.services.detection import detection_service
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # TODO: load detection model here on startup (issue #25)
+    detection_service.load()
     yield
 
 
