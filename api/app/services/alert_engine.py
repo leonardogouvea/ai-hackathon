@@ -4,6 +4,8 @@ import uuid
 from datetime import datetime, timezone
 
 from app.models.schemas import Alert, CSIEvent, ElderlyProfile, ReasoningDecision
+from app.services.emergency_numbers import get_emergency_number
+from app.services import twilio_notifier
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +31,10 @@ class AlertEngine:
     ) -> Alert | None:
         guardrail = self._guardrail_fires(event)
 
+        emergency_number = get_emergency_number(
+            elderly_profile.country_code if elderly_profile else "BR"
+        )
+
         if guardrail:
             summary = (
                 reasoning.summary
@@ -40,6 +46,7 @@ class AlertEngine:
                 summary=summary,
                 justification=_GUARDRAIL_JUSTIFICATION,
                 decision_source="guardrail",
+                emergency_number=emergency_number,
             )
         elif reasoning and reasoning.decision == "ALERT":
             alert = self._make_alert(
@@ -47,6 +54,7 @@ class AlertEngine:
                 summary=reasoning.summary or self._template_summary(event, elderly_profile),
                 justification=reasoning.justification,
                 decision_source="llm",
+                emergency_number=emergency_number,
             )
         else:
             return None
@@ -77,6 +85,7 @@ class AlertEngine:
         summary: str,
         justification: str,
         decision_source: str,
+        emergency_number: str | None = None,
     ) -> Alert:
         return Alert(
             alert_id=str(uuid.uuid4()),
@@ -87,7 +96,8 @@ class AlertEngine:
             decision_source=decision_source,
             summary=summary,
             justification=justification,
-            caregiver_notified=True,
+            caregiver_notified=False,
+            emergency_number=emergency_number,
         )
 
     def _template_summary(
@@ -110,14 +120,24 @@ class AlertEngine:
     ) -> None:
         name = profile.name if profile else "monitored person"
         logger.warning(
-            "[CAREGIVER ALERT] %s — %s (source=%s confidence=%.2f alert_id=%s)",
+            "[CAREGIVER ALERT] %s — %s (source=%s confidence=%.2f alert_id=%s emergency=%s)",
             name,
             alert.summary,
             alert.decision_source,
             alert.confidence,
             alert.alert_id,
+            alert.emergency_number,
         )
-        # TODO: swap for real push notification (SMS/WhatsApp/email) post-hackathon
+
+        if profile and profile.caregiver_phone:
+            notified = twilio_notifier.notify(
+                elder_name=name,
+                caregiver_phone=profile.caregiver_phone,
+                summary=alert.summary or "",
+                emergency_number=alert.emergency_number or "112",
+                alert_id=alert.alert_id,
+            )
+            alert.caregiver_notified = notified
 
 
 # Module-level singleton shared by the alerts router and the inference service (#25).
