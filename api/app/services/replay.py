@@ -11,6 +11,7 @@ Flow:
 """
 import asyncio
 import logging
+import os
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,7 +26,7 @@ from app.services.session import session_state
 
 logger = logging.getLogger(__name__)
 
-_SCENARIOS_DIR = Path(__file__).resolve().parents[3] / "data" / "scenarios"
+_SCENARIOS_DIR = Path(os.getenv("SCENARIOS_DIR") or str(Path(__file__).resolve().parents[3] / "data" / "scenarios"))
 _CHUNK_TIMESTEPS = 25          # 250 total / 10 chunks
 _SIMULATED_HZ = 100
 _CHUNK_DURATION_S = _CHUNK_TIMESTEPS / _SIMULATED_HZ  # 0.25s per chunk at 100Hz

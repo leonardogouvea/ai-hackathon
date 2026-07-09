@@ -12,8 +12,11 @@ import numpy as np
 
 logger = logging.getLogger(__name__)
 
+# MODEL_MODULE_DIR: path to the directory containing inference.py + architecture.py.
+# Defaults to <repo_root>/model when running locally; set via env var inside Docker.
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(_REPO_ROOT / "model"))
+_model_module_dir = os.getenv("MODEL_MODULE_DIR") or str(_REPO_ROOT / "model")
+sys.path.insert(0, _model_module_dir)
 
 from inference import FallDetector  # noqa: E402
 
@@ -37,7 +40,7 @@ class DetectionService:
         if model_path_env:
             export_dir = Path(model_path_env).parent
         else:
-            export_dir = _REPO_ROOT / "model" / "exports"
+            export_dir = Path(_model_module_dir) / "exports"
         self._detector = FallDetector(export_dir=export_dir)
         logger.info("[detection] FallDetector loaded from %s", export_dir)
 
