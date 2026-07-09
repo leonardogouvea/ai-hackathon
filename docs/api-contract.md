@@ -72,6 +72,18 @@ Starts a CSI stream session that the inference service consumes — either a rep
 
 ---
 
+## POST /stream/stop
+
+Stops the active session, if any.
+
+### Response — `200 OK`
+
+```json
+{ "stopped": true }
+```
+
+---
+
 ## GET /events
 
 Streams classified CSI events plus their Gemma reasoning result as they happen. Implemented as

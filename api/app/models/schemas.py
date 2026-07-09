@@ -9,11 +9,22 @@ class HealthResponse(BaseModel):
     timestamp: datetime
 
 
+class ElderlyProfile(BaseModel):
+    """See docs/api-contract.md — fed into the Gemma reasoning context on every event."""
+
+    name: str
+    age: int
+    mobility_level: Literal["low", "medium", "high"]
+    known_conditions: list[str] = []
+
+
 class CSIEvent(BaseModel):
     event_id: str
+    session_id: str
     timestamp: datetime
-    raw_prediction: Literal["fall", "lying", "idle", "transition", "walking"]
+    activity_class: Literal["fall", "lying", "idle", "transition", "walking"]
     confidence: float
+    immobility_duration_seconds: float | None = None
 
 
 class ReasoningDecision(BaseModel):
@@ -23,9 +34,22 @@ class ReasoningDecision(BaseModel):
     summary: str | None = None
 
 
+class SessionStatus(BaseModel):
+    session_id: str | None
+    current_activity: str
+    last_event_at: datetime | None
+    immobility_duration_seconds: float | None
+    last_decision: Literal["IGNORE", "OBSERVE", "ALERT"] | None
+    stream_active: bool
+
+
 class Alert(BaseModel):
     alert_id: str
-    timestamp: datetime
-    event: CSIEvent
-    reasoning: ReasoningDecision
+    session_id: str
+    triggered_at: datetime
+    activity_class: Literal["fall", "lying", "idle", "transition", "walking"]
+    confidence: float
+    decision_source: Literal["llm", "guardrail"]
+    summary: str | None
+    justification: str
     caregiver_notified: bool
