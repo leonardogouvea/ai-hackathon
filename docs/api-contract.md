@@ -61,6 +61,7 @@ Starts a CSI stream session that the inference service consumes — either a rep
   "session_id": "b3f1c2b0-...-9e21",
   "status": "started",
   "mode": "replay",
+  "scenario": "real_fall",
   "started_at": "2026-07-08T14:30:00Z"
 }
 ```
@@ -86,38 +87,88 @@ Stops the active session, if any.
 
 ## GET /events
 
-Streams classified CSI events plus their Gemma reasoning result as they happen. Implemented as
-Server-Sent Events (SSE) for hackathon simplicity — one open GET connection, one `event:` per
-classified frame window. (See open question below on SSE vs WebSocket.)
+Server-Sent Events (SSE) stream. Keep one long-lived connection open; the server pushes typed
+events as the replay progresses. No browser reconnect needed between demo runs — heartbeats keep
+the connection alive while no session is active.
 
-Each message:
+Each `data:` line is a JSON object with a `type` field:
+
+### `csi_data` — raw signal chunk for the dashboard chart
+
+```json
+{ "type": "csi_data", "timestep_start": 0, "data": [[...25 rows × 90 cols...]] }
+```
+
+Emitted 10× per scenario (25-timestep chunks from the 250-step window at 100 Hz simulated rate).
+
+### `prediction` — CNN-LSTM inference result
 
 ```json
 {
-  "event_id": "b3f1c2b0-...-0001",
-  "session_id": "b3f1c2b0-...-9e21",
-  "timestamp": "2026-07-08T14:30:12Z",
-  "activity_class": "fall",
-  "confidence": 0.94,
-  "immobility_duration_seconds": 12,
-  "reasoning": {
-    "decision": "ALERT",
-    "confidence": 0.88,
-    "justification": "High-confidence fall at 2am with no movement for 12s and a low-mobility profile.",
-    "summary": "Possible fall detected for Maria at 14:30 UTC. No movement for 12s since impact. Immediate check recommended."
-  },
-  "guardrail_triggered": false
+  "type": "prediction",
+  "event": {
+    "event_id": "...",
+    "session_id": "...",
+    "timestamp": "2026-07-08T14:30:12Z",
+    "activity_class": "fall",
+    "confidence": 0.9998,
+    "immobility_duration_seconds": null
+  }
 }
 ```
 
-| Field | Type | Notes |
-|---|---|---|
-| `activity_class` | `"fall" \| "lying" \| "idle" \| "transition" \| "walking"` | output of the CNN-LSTM model |
-| `confidence` | number 0–1 | model confidence for `activity_class` |
-| `immobility_duration_seconds` | number \| `null` | how long the person has been still; `null` if not applicable (e.g. `walking`) |
-| `reasoning` | object \| `null` | `null` while the Gemma call is still pending; see [Gemma reasoning contract](#gemma-reasoning-json-contract) below |
-| `reasoning.summary` | string \| `null` | only populated when `decision = "ALERT"` |
-| `guardrail_triggered` | boolean | `true` if the safety guardrail forced the decision instead of (or because of a failure of) Gemma — see [Safety guardrail](#safety-guardrail) |
+For fall scenarios, re-emitted at 5 s / 15 s / 30 s with increasing `immobility_duration_seconds`.
+
+### `reasoning` — Gemma LLM decision
+
+```json
+{
+  "type": "reasoning",
+  "decision": {
+    "decision": "ALERT",
+    "confidence": 0.92,
+    "justification": "High-confidence fall with prolonged immobility and low-mobility profile.",
+    "summary": "Possible fall detected for Maria at 14:30 UTC..."
+  }
+}
+```
+
+Absent when `FIREWORKS_API_KEY` is unset (guardrail still fires independently).
+
+### `alert` — caregiver notification triggered
+
+```json
+{
+  "type": "alert",
+  "alert": {
+    "alert_id": "...",
+    "session_id": "...",
+    "triggered_at": "2026-07-08T14:30:42Z",
+    "activity_class": "fall",
+    "confidence": 0.9998,
+    "decision_source": "guardrail",
+    "summary": "Possible fall detected for Maria at 14:30 UTC. No movement for 30s since impact.",
+    "justification": "Guardrail: high-confidence fall with prolonged immobility — alert triggered independently of LLM reasoning.",
+    "caregiver_notified": true
+  }
+}
+```
+
+`decision_source` is `"guardrail"` or `"llm"`.
+
+### `done` — scenario complete
+
+```json
+{ "type": "done" }
+```
+
+### `heartbeat` — keep-alive
+
+```json
+{ "type": "heartbeat" }
+```
+
+Emitted every 2 s while no session is active.
 
 ---
 
@@ -247,15 +298,38 @@ variables, not hardcoded.
 
 ---
 
-## Open questions (resolve with #4 / #6 owners before implementation)
+---
 
-- **SSE vs WebSocket for `/events`**: this draft assumes SSE (simpler, one-directional, fine
-  for a demo). Confirm the dashboard doesn't need to send anything back over the same
-  connection.
-- **Polling vs push for `/status`**: this draft assumes the dashboard polls `/status`
-  periodically. If the status card should update as fast as `/events`, we may drop `/status`
-  and derive it client-side from the event stream instead.
-- **Guardrail thresholds**: confirm default confidence/immobility threshold values once the
-  model's evaluation charts (#21) are available, and confirm they're read from env config.
-- **Multi-session support**: this draft assumes a single active stream session (fine for a
-  single-elderly demo). Confirm this is sufficient for the submission.
+## Replay mode — primary demo path (#29)
+
+**The demo NEVER uses a live CSI source.** All presented footage comes from two pre-validated
+clips extracted from the UT-HAR test set (`data/scenarios/`):
+
+| Scenario | File | True label | Model conf | Expected outcome |
+|---|---|---|---|---|
+| `real_fall` | `real_fall.npy` | fall | 0.9998 | `ALERT` at 30s immobility (guardrail) |
+| `false_positive` | `false_positive.npy` | sitdown | 0.4812 | `IGNORE` or `OBSERVE` — no alert |
+
+### Replay timeline (speed=1.0)
+
+```
+0.0 s – 2.5 s   10× csi_data chunks (25 timesteps each @ 100 Hz simulated)
+~2.5 s          1× prediction event (CNN-LSTM inference on full 250-step window)
+~4-6 s          1× reasoning event (Gemma via Fireworks AI, may time out)
+[fall only]
+~6 s            prediction: immobility=5s
+~8 s            prediction: immobility=15s
+~10 s           prediction: immobility=30s → alert (guardrail fires)
+~11 s           done event
+```
+
+At `speed=2.0` (recommended for demos), total wall-clock time is ~6 s + Gemma latency.
+
+### Resolved open questions
+
+- **SSE vs WebSocket**: resolved → SSE (#25). Dashboard only reads events, never writes back.
+- **Polling vs push for `/status`**: dashboard may poll `/status` for the status card and
+  read events from `/events` for the signal chart and LLM log.
+- **Guardrail thresholds**: implemented defaults are `confidence ≥ 0.85` and `immobility ≥ 30s`,
+  overridable via `GUARDRAIL_FALL_CONFIDENCE` and `GUARDRAIL_IMMOBILITY_SECONDS` env vars.
+- **Multi-session support**: single-session confirmed — sufficient for the single-resident demo.
