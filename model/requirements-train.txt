@@ -1,0 +1,9 @@
+# Training-only dependencies. Do NOT list torch/torchvision here — they ship
+# ROCm-linked in the rocm/pytorch base image (see infra/train.Dockerfile).
+numpy
+scipy
+pandas
+scikit-learn
+PyWavelets
+matplotlib
+tqdm
