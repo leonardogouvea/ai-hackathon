@@ -64,6 +64,11 @@ jobs:
           docker run -d --name api -p 8000:8000 \
             -e FIREWORKS_API_KEY="" \
             wifallwatch-api:ci
-          sleep 8
+          for i in $(seq 1 24); do
+            if curl -sf http://localhost:8000/health; then
+              echo "API is up"; break
+            fi
+            echo "Waiting... ($i/24)"; sleep 5
+          done
           curl --fail http://localhost:8000/health
           docker stop api
