@@ -4,9 +4,9 @@ Next.js monitoring dashboard — single page with three panels:
 
 - Live CSI signal chart
 - Activity timeline + elderly status card
-- LLM decision log (Gemma decisions: `decision`, `confidence`, `justification`, `summary`)
+- Notifications (Gemma decisions: `decision`, `confidence`, `justification`, `summary`)
 
-Plus two demo scenario buttons: **Simulate fall** and **Simulate false positive**.
+Plus two demo scenario buttons: **Simulate a fall** and **Simulate a false alarm**.
 
 Visual identity assets live in [`/docs/assets/brand`](../docs/assets/brand).
 
