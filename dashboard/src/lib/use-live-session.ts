@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ActivityClass, Decision, TimelineEntry } from "@/lib/scenarios";
+import type { ActivityClass, Decision, DecisionSource, Notification, TimelineEntry } from "@/lib/scenarios";
 
 type CsiDataEvent = {
   type: "csi_data";
@@ -23,11 +23,21 @@ type ReasoningEvent = {
   type: "reasoning";
   decision: {
     decision: Decision;
+    confidence: number;
+    justification: string;
+    summary: string | null;
   };
 };
 
 type AlertEvent = {
   type: "alert";
+  alert: {
+    triggered_at: string;
+    confidence: number;
+    decision_source: DecisionSource;
+    summary: string | null;
+    justification: string;
+  };
 };
 
 type StreamEvent = CsiDataEvent | PredictionEvent | ReasoningEvent | AlertEvent | { type: string };
@@ -45,6 +55,7 @@ const initialStatus: LiveStatus = {
 };
 
 const MAX_TIMELINE_ENTRIES = 5;
+const MAX_NOTIFICATIONS = 5;
 
 function stddev(row: number[]): number {
   const mean = row.reduce((sum, value) => sum + value, 0) / row.length;
@@ -62,16 +73,29 @@ export function useLiveSession(): {
   sessionActive: boolean;
   timeline: TimelineEntry[];
   status: LiveStatus;
+  notifications: Notification[];
 } {
   const [samples, setSamples] = useState<number[]>([]);
   const [sessionActive, setSessionActive] = useState(false);
   const [timeline, setTimeline] = useState<TimelineEntry[]>([]);
   const [status, setStatus] = useState<LiveStatus>(initialStatus);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const samplesRef = useRef<number[]>([]);
+  const notificationIdRef = useRef(0);
 
   useEffect(() => {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL;
     const source = new EventSource(`${apiUrl}/events`);
+
+    // `time` mixes a client clock (reasoning has no server timestamp) and a
+    // server clock (alert's triggered_at) at second granularity, so it can
+    // collide across entries — never use it as a React key, only for display.
+    const pushNotification = (entry: Omit<Notification, "id">) => {
+      notificationIdRef.current += 1;
+      setNotifications((current) =>
+        [{ ...entry, id: String(notificationIdRef.current) }, ...current].slice(0, MAX_NOTIFICATIONS),
+      );
+    };
 
     source.onmessage = (message) => {
       const payload = JSON.parse(message.data) as StreamEvent;
@@ -83,6 +107,7 @@ export function useLiveSession(): {
           setSessionActive(true);
           setTimeline([]);
           setStatus(initialStatus);
+          setNotifications([]);
         }
         samplesRef.current = [...samplesRef.current, ...data.map(stddev)];
         setSamples(samplesRef.current);
@@ -101,10 +126,29 @@ export function useLiveSession(): {
           );
         });
       } else if (payload.type === "reasoning") {
-        const { decision } = (payload as ReasoningEvent).decision;
+        const { decision, confidence, justification, summary } = (payload as ReasoningEvent).decision;
         setStatus((current) => ({ ...current, lastDecision: decision }));
+        pushNotification({
+          // ReasoningDecision has no server timestamp; client receipt time is
+          // close enough for a live demo log.
+          time: formatTime(new Date().toISOString()),
+          decision,
+          decisionSource: "llm",
+          confidence,
+          justification,
+          summary: summary || null,
+        });
       } else if (payload.type === "alert") {
+        const { triggered_at, confidence, decision_source, justification, summary } = (payload as AlertEvent).alert;
         setStatus((current) => ({ ...current, lastDecision: "ALERT" }));
+        pushNotification({
+          time: formatTime(triggered_at),
+          decision: "ALERT",
+          decisionSource: decision_source,
+          confidence,
+          justification,
+          summary: summary || null,
+        });
       } else if (payload.type === "done") {
         // Session ended — hand control back to the demo buttons' mock state
         // rather than freezing the hero card on the last live snapshot, since
@@ -112,6 +156,7 @@ export function useLiveSession(): {
         setSessionActive(false);
         setTimeline([]);
         setStatus(initialStatus);
+        setNotifications([]);
       }
     };
 
@@ -120,5 +165,5 @@ export function useLiveSession(): {
     };
   }, []);
 
-  return { samples, activityClass: status.currentActivity, sessionActive, timeline, status };
+  return { samples, activityClass: status.currentActivity, sessionActive, timeline, status, notifications };
 }
