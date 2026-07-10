@@ -27,6 +27,12 @@ export function ActivityTimeline({ entries }: { entries: TimelineEntry[] }) {
       <p className="text-center font-sans text-[11px] text-ink/70">
         {entries.map((entry) => activityLabel[entry.activity]).join(" → ")}
       </p>
+      {entries.length > 0 && (
+        <p className="text-center font-sans text-[11px] text-ink/50">
+          {activityLabel[entries[entries.length - 1].activity]} at{" "}
+          {entries[entries.length - 1].timestamp}
+        </p>
+      )}
     </div>
   );
 }

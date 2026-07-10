@@ -7,8 +7,8 @@ import { PlayIcon } from "@/components/play-icon";
 import { SignalMark } from "@/components/signal-mark";
 import { SignalStatusBadge } from "@/components/signal-status-badge";
 import { SignalWaveform } from "@/components/signal-waveform";
-import { activityLabel, scenarios, type Decision, type ScenarioKey } from "@/lib/scenarios";
-import { useCsiWaveform } from "@/lib/use-csi-waveform";
+import { activityLabel, scenarios, type Decision, type ScenarioKey, type ScenarioState } from "@/lib/scenarios";
+import { useLiveSession } from "@/lib/use-live-session";
 
 /**
  * Wire values from the Gemma reasoning layer (see /docs/api-contract.md).
@@ -43,8 +43,24 @@ function readScenarioFromLocation(): ScenarioKey {
 
 export default function Home() {
   const [scenario, setScenario] = useState<ScenarioKey>("idle");
-  const state = scenarios[scenario];
-  const { samples, activityClass } = useCsiWaveform();
+  const mockState = scenarios[scenario];
+  const { samples, activityClass, timeline, status } = useLiveSession();
+
+  // Prefer live data once a real prediction has arrived; otherwise fall back
+  // to the button-driven mock state (same rule already used for Motion below,
+  // needed until #45 wires the demo buttons to the real API). Notifications
+  // stay empty rather than mock while live — showing canned mock text next to
+  // a real decision would be actively misleading; the real log is #44's job.
+  const state: ScenarioState = status.currentActivity
+    ? {
+        ...mockState,
+        currentActivity: status.currentActivity,
+        immobilityDurationSeconds: status.immobilityDurationSeconds,
+        lastDecision: status.lastDecision ?? "OBSERVE",
+        timeline,
+        notifications: [],
+      }
+    : mockState;
 
   // Deep-link the active scenario so a demo run can be reloaded or shared
   // mid-recording, e.g. ?scenario=real_fall. Deliberately deferred to an
@@ -141,6 +157,9 @@ export default function Home() {
           <h2 className="font-sans text-xs font-medium uppercase tracking-wide text-ink/70">
             Notifications
           </h2>
+          {state.notifications.length === 0 && (
+            <p className="font-sans text-xs text-ink/50">Decision log coming soon.</p>
+          )}
           <ul className="flex flex-col gap-2">
             {state.notifications.map((entry) => (
               <li key={entry.time} className="rounded border border-rule p-2.5">
