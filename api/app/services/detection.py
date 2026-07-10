@@ -57,7 +57,11 @@ class DetectionService:
             self._detector = FallDetector(export_dir=export_dir)
             logger.info("[detection] FallDetector loaded from %s", export_dir)
         except Exception as e:  # noqa: BLE001
-            logger.warning("[detection] model load failed (%s) — inference disabled", e)
+            logger.warning(
+                "[detection] Model not loaded (%s). "
+                "Replay and live inference will be unavailable until the model is present.",
+                e,
+            )
 
     def predict(self, window: np.ndarray) -> tuple[str, float]:
         """Run inference on a raw CSI window (250, 90).
@@ -66,7 +70,7 @@ class DetectionService:
         fall/lying/idle/transition/walking.
         """
         if self._detector is None:
-            raise RuntimeError("Detection model is not loaded — inference unavailable")
+            raise RuntimeError("Model not loaded — place cnn_lstm.pt in model/exports/ and restart.")
         pred = self._detector.predict(window)
         product_class = _UTHAR_TO_PRODUCT.get(pred.class_name, "idle")
         return product_class, pred.confidence

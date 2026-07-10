@@ -5,7 +5,7 @@ Single active session is enough for the hackathon demo (see api-contract.md's
 """
 import asyncio
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.models.schemas import ElderlyProfile
 
@@ -36,7 +36,7 @@ class SessionState:
         self.mode = mode
         self.scenario = scenario
         self.speed = speed
-        self.started_at = datetime.now(timezone.utc)
+        self.started_at = datetime.now(UTC)
         self.active = True
         self.elderly_profile = elderly_profile
         self.current_activity = "unknown"

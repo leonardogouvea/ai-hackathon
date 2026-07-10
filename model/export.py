@@ -11,19 +11,20 @@ Writes to model/exports/:
 """
 import json
 import pickle
+
+# run from repo root so relative imports work
+import sys
 import time
 from pathlib import Path
 
 import numpy as np
 import torch
 
-# run from repo root so relative imports work
-import sys
 sys.path.insert(0, str(Path(__file__).parent))
 
 from architecture import CNNLSTM
-from preprocessing.filters import fit_normalizer, apply_normalizer, hampel_filter
-from preprocessing.features import fit_pca, apply_pca
+from preprocessing.features import fit_pca
+from preprocessing.filters import apply_normalizer, fit_normalizer, hampel_filter
 from preprocessing.labels import UT_HAR_LABELS
 
 RAW_DIR = Path("data/raw/UT_HAR/UT_HAR")
@@ -102,7 +103,7 @@ def main() -> None:
         "cpu_latency_ms": round(latency_ms, 2),
     }
     (EXPORT_DIR / "meta.json").write_text(json.dumps(meta, indent=2))
-    print(f"[export] meta.json written")
+    print("[export] meta.json written")
     print(f"\n{'='*50}")
     print(f"  Export complete → {EXPORT_DIR}/")
     print(f"  val_acc={val_acc:.4f}  latency={latency_ms:.2f}ms")

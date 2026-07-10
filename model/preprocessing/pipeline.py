@@ -16,8 +16,8 @@ from pathlib import Path
 
 import numpy as np
 
-from model.preprocessing.filters import apply_normalizer, fit_normalizer, hampel_filter
 from model.preprocessing.features import apply_pca, fit_pca
+from model.preprocessing.filters import apply_normalizer, fit_normalizer, hampel_filter
 from model.preprocessing.labels import UT_HAR_LABELS
 from model.preprocessing.windowing import sliding_window
 

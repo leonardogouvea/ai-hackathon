@@ -16,6 +16,41 @@ session — check `rocm-smi` and `torch.cuda.is_available()` before any long run
 
 See [#31](https://github.com/leonardogouvea/ai-hackathon/issues/31)–[#38](https://github.com/leonardogouvea/ai-hackathon/issues/38) for the task breakdown.
 
+## GPU credit monitoring — checklist (#34)
+
+AMD Developer Cloud credits are limited. Follow this process every training session:
+
+**Before starting a GPU instance:**
+```bash
+# Check current credit balance at https://amd.digitalocean.com → Billing
+# Confirm you have enough for the planned run (~$0.50–$2.00 per training session)
+```
+
+**Before running training — sanity check:**
+```bash
+rocm-smi                                              # GPU must appear (AMD Instinct MI300X)
+python3 -c "import torch; print(torch.cuda.is_available())"   # must print True
+python3 -c "import torch; print(torch.cuda.get_device_name(0))"
+```
+
+**After each training session — mandatory:**
+```bash
+# 1. Save the checkpoint before anything else
+ls -lh model/exports/cnn_lstm.pt
+
+# 2. Copy artifacts back to your local machine
+scp -i ~/.ssh/wifallwatch root@134.199.199.243:~/wifallwatch/model/exports/cnn_lstm.pt ./model/exports/
+scp -i ~/.ssh/wifallwatch root@134.199.199.243:~/wifallwatch/model/exports/normalizer.npz ./model/exports/
+scp -i ~/.ssh/wifallwatch root@134.199.199.243:~/wifallwatch/model/exports/pca.pkl ./model/exports/
+
+# 3. Stop or destroy the GPU droplet on amd.digitalocean.com
+#    → Power Off is enough if you need it again soon
+#    → Destroy if training is complete (saves credits)
+```
+
+**GPU instance in use:** `134.199.199.243` (AMD Developer Cloud, AMD Instinct MI300X)
+**Production API** runs on this same server — do NOT destroy the droplet, only stop training containers.
+
 ## Training image (#31)
 
 [`model/train.Dockerfile`](../model/train.Dockerfile) builds
