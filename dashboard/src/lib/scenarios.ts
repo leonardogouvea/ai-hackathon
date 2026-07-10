@@ -18,6 +18,7 @@ export const activityLabel: Record<ActivityClass, string> = {
 
 export type TimelineEntry = {
   activity: ActivityClass;
+  timestamp: string;
 };
 
 export type Notification = {
@@ -57,14 +58,22 @@ export const scenarios: Record<ScenarioKey, ScenarioState> = {
     currentActivity: "idle",
     immobilityDurationSeconds: 42,
     lastDecision: "OBSERVE",
-    timeline: [{ activity: "walking" }, { activity: "transition" }, { activity: "idle" }],
+    timeline: [
+      { activity: "walking", timestamp: "14:30:00" },
+      { activity: "transition", timestamp: "14:31:15" },
+      { activity: "idle", timestamp: "14:31:40" },
+    ],
     notifications: baseNotifications,
   },
   real_fall: {
     currentActivity: "fall",
     immobilityDurationSeconds: 30,
     lastDecision: "ALERT",
-    timeline: [{ activity: "walking" }, { activity: "transition" }, { activity: "fall" }],
+    timeline: [
+      { activity: "walking", timestamp: "14:30:00" },
+      { activity: "transition", timestamp: "14:31:50" },
+      { activity: "fall", timestamp: "14:32:10" },
+    ],
     notifications: [
       {
         time: "14:32",
@@ -80,7 +89,11 @@ export const scenarios: Record<ScenarioKey, ScenarioState> = {
     currentActivity: "transition",
     immobilityDurationSeconds: 4,
     lastDecision: "IGNORE",
-    timeline: [{ activity: "walking" }, { activity: "transition" }, { activity: "transition" }],
+    timeline: [
+      { activity: "walking", timestamp: "14:33:00" },
+      { activity: "transition", timestamp: "14:33:20" },
+      { activity: "transition", timestamp: "14:33:22" },
+    ],
     notifications: [
       {
         time: "14:33",

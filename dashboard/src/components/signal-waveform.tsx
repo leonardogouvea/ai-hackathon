@@ -13,7 +13,7 @@ const activityColor: Record<ActivityClass, string> = {
   walking: "var(--calm)",
 };
 
-/** Live CSI amplitude line, fed by the real /events csi_data stream via useCsiWaveform. */
+/** Live CSI amplitude line, fed by the real /events csi_data stream via useLiveSession. */
 export function SignalWaveform({ samples, activityClass }: SignalWaveformProps) {
   const width = 200;
   const height = 56;
