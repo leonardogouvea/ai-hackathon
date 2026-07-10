@@ -16,6 +16,8 @@ class ElderlyProfile(BaseModel):
     age: int
     mobility_level: Literal["low", "medium", "high"]
     known_conditions: list[str] = []
+    caregiver_phone: str | None = None  # E.164 format e.g. +5511999999999
+    country_code: str = "BR"            # ISO 3166-1 alpha-2, used for emergency number lookup
 
 
 class CSIEvent(BaseModel):
@@ -53,3 +55,4 @@ class Alert(BaseModel):
     summary: str | None
     justification: str
     caregiver_notified: bool
+    emergency_number: str | None = None  # Local emergency number for the profile's country
