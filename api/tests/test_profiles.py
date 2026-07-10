@@ -1,6 +1,7 @@
 """Tests for profile management endpoints and store."""
-import pytest
 from fastapi.testclient import TestClient
+
+import pytest
 
 from app.main import app
 from app.models.schemas import CaregiverCreateRequest, ElderlyPersonCreateRequest

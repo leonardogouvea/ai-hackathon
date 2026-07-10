@@ -4,7 +4,7 @@ No database for the hackathon — data lives in process memory and resets on res
 The interface is designed so a DB-backed implementation can be swapped in later.
 """
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.models.schemas import (
     CaregiverCreateRequest,
@@ -26,7 +26,7 @@ class ProfileStore:
     # ------------------------------------------------------------------
 
     def create_caregiver(self, req: CaregiverCreateRequest) -> CaregiverProfile:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         profile = CaregiverProfile(
             caregiver_id=str(uuid.uuid4()),
             name=req.name,
@@ -49,7 +49,7 @@ class ProfileStore:
     # ------------------------------------------------------------------
 
     def create_elderly(self, req: ElderlyPersonCreateRequest) -> ElderlyPersonProfile:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         profile = ElderlyPersonProfile(
             elderly_id=str(uuid.uuid4()),
             caregiver_id=req.caregiver_id,
@@ -85,7 +85,7 @@ class ProfileStore:
         updated = profile.model_copy(
             update={k: v for k, v in req.model_dump().items() if v is not None},
         )
-        updated = updated.model_copy(update={"updated_at": datetime.now(timezone.utc)})
+        updated = updated.model_copy(update={"updated_at": datetime.now(UTC)})
         self._elderly[elderly_id] = updated
         return updated
 

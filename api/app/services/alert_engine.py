@@ -99,7 +99,7 @@ class AlertEngine:
         alert = Alert(
             alert_id=str(uuid.uuid4()),
             session_id=session_id,
-            triggered_at=datetime.now(timezone.utc),
+            triggered_at=datetime.now(UTC),
             activity_class=activity_class,  # type: ignore[arg-type]
             confidence=1.0,
             decision_source="manual",

@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app
+from app.main import app  # noqa: F401 — triggers app registration
 from app.models.schemas import CSIEvent, ElderlyProfile, ReasoningDecision
 from app.services.alert_engine import AlertEngine
 
