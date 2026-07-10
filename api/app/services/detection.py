@@ -7,6 +7,7 @@ import logging
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -16,9 +17,10 @@ logger = logging.getLogger(__name__)
 # Defaults to <repo_root>/model when running locally; set via env var inside Docker.
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _model_module_dir = os.getenv("MODEL_MODULE_DIR") or str(_REPO_ROOT / "model")
-sys.path.insert(0, _model_module_dir)
 
-from inference import FallDetector  # noqa: E402
+# FallDetector is imported lazily inside load() so that importing this module
+# (e.g. during test collection) never triggers the torch import, which can cause
+# a SIGBUS on some platforms.
 
 _UTHAR_TO_PRODUCT: dict[str, str] = {
     "bed": "lying",
@@ -33,16 +35,29 @@ _UTHAR_TO_PRODUCT: dict[str, str] = {
 
 class DetectionService:
     def __init__(self):
-        self._detector: FallDetector | None = None
+        self._detector: Any | None = None
+
+    @property
+    def model_loaded(self) -> bool:
+        return self._detector is not None
 
     def load(self) -> None:
-        model_path_env = os.getenv("MODEL_PATH")
-        if model_path_env:
-            export_dir = Path(model_path_env).parent
-        else:
-            export_dir = Path(_model_module_dir) / "exports"
-        self._detector = FallDetector(export_dir=export_dir)
-        logger.info("[detection] FallDetector loaded from %s", export_dir)
+        sys.path.insert(0, _model_module_dir)
+        try:
+            from inference import FallDetector  # noqa: E402
+        except Exception as e:  # noqa: BLE001
+            logger.warning("[detection] inference module unavailable (%s) — model disabled", e)
+            return
+        try:
+            model_path_env = os.getenv("MODEL_PATH")
+            if model_path_env:
+                export_dir = Path(model_path_env).parent
+            else:
+                export_dir = Path(_model_module_dir) / "exports"
+            self._detector = FallDetector(export_dir=export_dir)
+            logger.info("[detection] FallDetector loaded from %s", export_dir)
+        except Exception as e:  # noqa: BLE001
+            logger.warning("[detection] model load failed (%s) — inference disabled", e)
 
     def predict(self, window: np.ndarray) -> tuple[str, float]:
         """Run inference on a raw CSI window (250, 90).
@@ -50,6 +65,8 @@ class DetectionService:
         Returns (product_class, confidence) where product_class is one of
         fall/lying/idle/transition/walking.
         """
+        if self._detector is None:
+            raise RuntimeError("Detection model is not loaded — inference unavailable")
         pred = self._detector.predict(window)
         product_class = _UTHAR_TO_PRODUCT.get(pred.class_name, "idle")
         return product_class, pred.confidence

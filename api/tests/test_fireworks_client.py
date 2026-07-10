@@ -1,8 +1,8 @@
-import json
 import pytest
 import httpx
-from unittest.mock import AsyncMock, patch, MagicMock
-from app.services.fireworks_client import FireworksClient, FireworksResponse
+from unittest.mock import AsyncMock, MagicMock, patch
+
+from app.services.fireworks_client import FireworksClient
 
 
 def _mock_response(status_code: int, body: dict) -> MagicMock:

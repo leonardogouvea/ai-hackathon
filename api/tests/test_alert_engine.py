@@ -1,16 +1,15 @@
-import pytest
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
-from app.services.alert_engine import AlertEngine
 from app.models.schemas import CSIEvent, ElderlyProfile, ReasoningDecision
+from app.services.alert_engine import AlertEngine
 
 
 def _event(**kwargs) -> CSIEvent:
     defaults = dict(
         event_id="evt-001",
         session_id="ses-001",
-        timestamp=datetime(2026, 7, 9, 2, 30, tzinfo=timezone.utc),
+        timestamp=datetime(2026, 7, 9, 2, 30, tzinfo=UTC),
         activity_class="fall",
         confidence=0.94,
         immobility_duration_seconds=35.0,
@@ -57,6 +56,20 @@ def test_guardrail_fires_when_llm_fails():
 
     assert alert is not None
     assert alert.decision_source == "guardrail"
+    # no caregiver_phone on profile → Twilio not called → False
+    assert alert.caregiver_notified is False
+
+
+def test_caregiver_notified_true_when_twilio_sends():
+    engine = AlertEngine()
+    profile = ElderlyProfile(
+        name="Maria", age=82, mobility_level="low",
+        caregiver_phone="+5511999999999", country_code="BR",
+    )
+    with patch("app.services.alert_engine.twilio_notifier.notify", return_value=True):
+        alert = engine.process(_event(), reasoning=None, elderly_profile=profile)
+
+    assert alert is not None
     assert alert.caregiver_notified is True
 
 
@@ -190,11 +203,10 @@ def test_get_alerts_limit():
 
 
 def test_get_alerts_since_filter():
-    from datetime import timedelta
     engine = AlertEngine()
     engine.process(_event(), reasoning=None, elderly_profile=_profile())
 
-    future = datetime.now(timezone.utc) + timedelta(hours=1)
+    future = datetime.now(UTC) + timedelta(hours=1)
     assert engine.get_alerts(since=future) == []
 
 
@@ -212,14 +224,10 @@ def test_caregiver_notified_logs_warning():
 # --- Guardrail threshold override via env ---
 
 def test_guardrail_threshold_configurable(monkeypatch):
-    monkeypatch.setenv("GUARDRAIL_FALL_CONFIDENCE", "0.99")
-    import importlib
     import app.services.alert_engine as mod
-    importlib.reload(mod)
-    engine = mod.AlertEngine()
+    monkeypatch.setattr(mod, "GUARDRAIL_FALL_CONFIDENCE", 0.99)
+    engine = AlertEngine()
 
     # confidence=0.94 is below the new threshold of 0.99 → guardrail shouldn't fire
     alert = engine.process(_event(confidence=0.94), reasoning=None, elderly_profile=_profile())
     assert alert is None
-
-    importlib.reload(mod)  # restore defaults
