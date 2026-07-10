@@ -1,0 +1,112 @@
+import { Pill } from "@/components/pill";
+import { PlayIcon } from "@/components/play-icon";
+import { SignalMark } from "@/components/signal-mark";
+import { SignalStatusBadge } from "@/components/signal-status-badge";
+
+/**
+ * Wire values from the Gemma reasoning layer (see /docs/api-contract.md).
+ * Labels below are what a caregiver sees — not the raw API vocabulary.
+ */
+type Decision = "IGNORE" | "OBSERVE" | "ALERT";
+
+const decisionLabel: Record<Decision, string> = {
+  IGNORE: "Clear",
+  OBSERVE: "Watching",
+  ALERT: "Alert",
+};
+
+const decisionTone: Record<Decision, string> = {
+  IGNORE: "bg-calm/15 text-calm-strong",
+  OBSERVE: "bg-watch/15 text-watch-strong",
+  ALERT: "bg-alarm/15 text-alarm-strong",
+};
+
+const notifications: { decision: Decision; time: string; note: string }[] = [
+  { decision: "OBSERVE", time: "14:31", note: "logging only" },
+  { decision: "IGNORE", time: "14:28", note: "no concern" },
+];
+
+const currentStatus = notifications[0].decision;
+
+const buttonClass =
+  "flex w-full touch-manipulation items-center justify-center gap-2 rounded-md bg-ink px-4 py-2 font-sans text-sm font-medium text-panel transition-colors hover:bg-ink/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-cream lg:w-auto";
+
+export default function Home() {
+  return (
+    <div className="flex flex-1 justify-center px-4 py-10 sm:px-8">
+      <main className="flex w-full max-w-4xl flex-col gap-5">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-5">
+          <div className="flex items-center gap-3">
+            <SignalMark state="idle" decorative />
+            <h1 className="font-display text-xl font-bold text-ink">
+              WiFall Watch
+            </h1>
+          </div>
+
+          <SignalStatusBadge quality="strong" />
+
+          <div className="hidden h-6 w-px bg-rule lg:block" aria-hidden="true" />
+
+          <div className="flex w-full flex-col gap-2 lg:w-auto lg:flex-row">
+            <button className={buttonClass}>
+              <PlayIcon />
+              Simulate a fall
+            </button>
+            <button className={buttonClass}>
+              <PlayIcon />
+              Simulate a false alarm
+            </button>
+          </div>
+        </header>
+
+        <section className="flex flex-col gap-4 rounded-lg border border-rule bg-panel p-5 shadow-sm sm:flex-row sm:items-center">
+          <div className="flex flex-1 items-start gap-4 sm:items-center">
+            <div className="flex size-12 flex-none items-center justify-center rounded-full border border-dashed border-rule font-sans text-xs text-ink/70 sm:size-16">
+              photo
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-display text-lg font-semibold text-ink">
+                Maria, 82 <span className="text-ink/70">· low mobility</span>
+              </h2>
+              <div className="mt-2 flex flex-wrap items-center gap-4">
+                <Pill>Resting</Pill>
+                <span className="font-sans text-xs text-ink/70">
+                  Still for 0:42
+                </span>
+                <Pill tone={decisionTone[currentStatus]}>
+                  {decisionLabel[currentStatus]}
+                </Pill>
+              </div>
+            </div>
+          </div>
+          <div className="flex h-[52px] w-full items-center justify-center gap-2 rounded border border-dashed border-rule font-sans text-xs text-ink/70 sm:w-56">
+            ─●───●──●─ timeline
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-3 rounded-lg border border-rule bg-panel p-4 shadow-sm">
+          <h2 className="font-sans text-xs font-medium uppercase tracking-wide text-ink/70">
+            Notifications
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {notifications.map((entry) => (
+              <li key={entry.time} className="rounded border border-rule p-2.5">
+                <div className="flex items-center justify-between">
+                  <Pill size="sm" tone={decisionTone[entry.decision]}>
+                    {decisionLabel[entry.decision]}
+                  </Pill>
+                  <span className="font-sans text-[11px] text-ink/70 tabular-nums">
+                    {entry.time}
+                  </span>
+                </div>
+                <p className="mt-1.5 font-display text-sm font-medium italic text-ink/80">
+                  &ldquo;{entry.note}&rdquo;
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,47 @@
+# Version control
+.git/
+.github/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+api/.venv/
+api/.pytest_cache/
+.pytest_cache/
+*.egg-info/
+
+# Node / dashboard (not needed in API image)
+dashboard/
+node_modules/
+
+# Secrets — never copy into image
+.env
+.env.local
+.env.*.local
+
+# Dataset raw files — large, not needed at runtime
+data/raw/
+data/processed/
+data/*.h5
+data/*.npz
+
+# Model training artifacts — only exports/ is needed
+model/eda/
+model/checkpoints/
+model/requirements-train.txt
+model/train.py
+model/train.Dockerfile
+model/evaluate.py
+model/export.py
+
+# Docs and infra — not needed in API image
+docs/
+infra/
+
+# Misc
+*.md
+*.log
+.DS_Store

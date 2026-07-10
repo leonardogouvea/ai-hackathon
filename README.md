@@ -94,7 +94,7 @@ model training needs the GPU.
 
 ## Quick start — local
 
-**Requirements:** Docker 24+, Docker Compose v2, Git.
+**Requirements:** Docker 24+, Docker Compose v2, Git, Make.
 
 ```bash
 git clone https://github.com/leonardogouvea/ai-hackathon.git wifallwatch
@@ -105,16 +105,33 @@ cp .env.example .env
 # Edit .env and set FIREWORKS_API_KEY (required for Gemma reasoning)
 # See "Environment variables" section below for all options
 
-# 2. Start all services
-docker compose up --build
+# 2. Build images (first time only)
+make build
 
-# 3. Open the dashboard
-#    http://localhost:3000   — monitoring dashboard
-#    http://localhost:8000/docs — API interactive docs (Swagger UI)
+# 3. Start all services with hot-reload
+make dev
 ```
 
-The first `--build` takes a few minutes (downloading Python + Node base images).
-Subsequent runs: `docker compose up` (no `--build` unless you changed code).
+- Dashboard → `http://localhost:3000`
+- API docs (Swagger UI) → `http://localhost:8000/docs`
+
+The first `make build` takes a few minutes (downloading base images). After that,
+`make dev` starts instantly. In dev mode, editing any file under `api/app/` reloads
+the API in under 1 second — no rebuild needed.
+
+### Common commands
+
+| Command | What it does |
+|---|---|
+| `make dev` | Start all services with hot-reload (development) |
+| `make build` | Build Docker images |
+| `make rebuild` | Full rebuild without cache (use after changing `requirements.txt`) |
+| `make down` | Stop and remove containers |
+| `make logs` | Stream API logs |
+| `make logs-all` | Stream logs from all services |
+| `make shell` | Open a bash shell inside the running API container |
+| `make test` | Run pytest |
+| `make lint` | Run ruff linter |
 
 ### Running a demo scenario
 
@@ -129,7 +146,7 @@ Once everything is up, open `http://localhost:3000` and click one of the two dem
 ### Stopping
 
 ```bash
-docker compose down
+make down
 ```
 
 ---
@@ -247,8 +264,8 @@ git clone https://github.com/leonardogouvea/ai-hackathon.git wifallwatch
 cd wifallwatch
 cp .env.example .env    # fill in the values above
 
-docker compose build
-docker compose up -d    # detached mode
+make build
+make prod               # detached, no hot-reload
 ```
 
 Services:
