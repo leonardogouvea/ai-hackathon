@@ -6,7 +6,9 @@ import { Pill } from "@/components/pill";
 import { PlayIcon } from "@/components/play-icon";
 import { SignalMark } from "@/components/signal-mark";
 import { SignalStatusBadge } from "@/components/signal-status-badge";
+import { SignalWaveform } from "@/components/signal-waveform";
 import { activityLabel, scenarios, type Decision, type ScenarioKey } from "@/lib/scenarios";
+import { useCsiWaveform } from "@/lib/use-csi-waveform";
 
 /**
  * Wire values from the Gemma reasoning layer (see /docs/api-contract.md).
@@ -42,6 +44,7 @@ function readScenarioFromLocation(): ScenarioKey {
 export default function Home() {
   const [scenario, setScenario] = useState<ScenarioKey>("idle");
   const state = scenarios[scenario];
+  const { samples, activityClass } = useCsiWaveform();
 
   // Deep-link the active scenario so a demo run can be reloaded or shared
   // mid-recording, e.g. ?scenario=real_fall. Deliberately deferred to an
@@ -96,27 +99,42 @@ export default function Home() {
           {activityLabel[state.currentActivity]}. {decisionLabel[state.lastDecision]}.
         </p>
 
-        <section className="flex flex-col gap-4 rounded-lg border border-rule bg-panel p-5 shadow-sm sm:flex-row sm:items-center">
-          <div className="flex flex-1 items-start gap-4 sm:items-center">
-            <div className="flex size-12 flex-none items-center justify-center rounded-full border border-dashed border-rule font-sans text-xs text-ink/70 sm:size-16">
-              photo
-            </div>
-            <div className="min-w-0 flex-1">
-              <h2 className="font-display text-lg font-semibold text-ink">
-                Maria, 82 <span className="text-ink/70">· low mobility</span>
-              </h2>
-              <div className="mt-2 flex flex-wrap items-center gap-4">
-                <Pill>{activityLabel[state.currentActivity]}</Pill>
-                <span className="font-sans text-xs text-ink/70">
-                  {formatImmobility(state.immobilityDurationSeconds)}
-                </span>
-                <Pill tone={decisionTone[state.lastDecision]}>
-                  {decisionLabel[state.lastDecision]}
-                </Pill>
+        <section className="flex flex-col gap-4 rounded-lg border border-rule bg-panel p-5 shadow-sm">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="flex flex-1 items-start gap-4 sm:items-center">
+              <div className="flex size-12 flex-none items-center justify-center rounded-full border border-dashed border-rule font-sans text-xs text-ink/70 sm:size-16">
+                photo
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-lg font-semibold text-ink">
+                  Maria, 82 <span className="text-ink/70">· low mobility</span>
+                </h2>
+                <div className="mt-2 flex flex-wrap items-center gap-4">
+                  <Pill>{activityLabel[state.currentActivity]}</Pill>
+                  <span className="font-sans text-xs text-ink/70">
+                    {formatImmobility(state.immobilityDurationSeconds)}
+                  </span>
+                  <Pill tone={decisionTone[state.lastDecision]}>
+                    {decisionLabel[state.lastDecision]}
+                  </Pill>
+                </div>
               </div>
             </div>
+            <ActivityTimeline entries={state.timeline} />
           </div>
-          <ActivityTimeline entries={state.timeline} />
+
+          <div className="border-t border-rule pt-4">
+            <p className="font-sans text-xs font-medium uppercase tracking-wide text-ink/70">
+              Motion
+            </p>
+            <div className="mt-2 flex h-16 w-full items-center justify-center rounded border border-dashed border-rule">
+              {samples.length > 0 ? (
+                <SignalWaveform samples={samples} activityClass={activityClass} />
+              ) : (
+                <p className="font-sans text-xs text-ink/50">Waiting for signal…</p>
+              )}
+            </div>
+          </div>
         </section>
 
         <section className="flex flex-col gap-3 rounded-lg border border-rule bg-panel p-4 shadow-sm">
