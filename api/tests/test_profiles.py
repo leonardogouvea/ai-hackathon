@@ -1,4 +1,6 @@
 """Tests for profile management endpoints and store."""
+from datetime import datetime
+
 import pytest
 from app.main import app
 from app.models.schemas import CaregiverCreateRequest, ElderlyPersonCreateRequest
@@ -43,6 +45,7 @@ def test_create_and_get_elderly():
     assert p.name == "Maria"
     assert "hypertension" in p.known_conditions
     assert "vision impairment" in p.disabilities
+    assert isinstance(p.created_at, datetime)
     assert store.get_elderly(p.elderly_id) == p
 
 
