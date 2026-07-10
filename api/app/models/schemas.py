@@ -8,6 +8,7 @@ class HealthResponse(BaseModel):
     status: Literal["ok"]
     version: str
     timestamp: datetime
+    model_loaded: bool = True
 
 
 class ElderlyProfile(BaseModel):
