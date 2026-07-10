@@ -6,7 +6,6 @@ import { Pill } from "@/components/pill";
 import { PlayIcon } from "@/components/play-icon";
 import { SignalMark } from "@/components/signal-mark";
 import { SignalStatusBadge } from "@/components/signal-status-badge";
-import { SignalWaveform } from "@/components/signal-waveform";
 import { activityLabel, scenarios, type Decision, type ScenarioKey } from "@/lib/scenarios";
 
 /**
@@ -38,7 +37,6 @@ function formatImmobility(seconds: number | null): string {
 export default function Home() {
   const [scenario, setScenario] = useState<ScenarioKey>("idle");
   const state = scenarios[scenario];
-  const waveformTone = state.lastDecision === "ALERT" ? "alarm" : "calm";
 
   return (
     <div className="flex flex-1 justify-center px-4 py-10 sm:px-8">
@@ -90,38 +88,27 @@ export default function Home() {
           <ActivityTimeline entries={state.timeline} />
         </section>
 
-        <section className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-          <div className="flex flex-col gap-3 rounded-lg border border-rule bg-panel p-4 shadow-sm">
-            <h2 className="font-sans text-xs font-medium uppercase tracking-wide text-ink/70">
-              Live signal
-            </h2>
-            <div className="h-40 rounded border border-rule p-3">
-              <SignalWaveform samples={state.waveform} tone={waveformTone} />
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3 rounded-lg border border-rule bg-panel p-4 shadow-sm">
-            <h2 className="font-sans text-xs font-medium uppercase tracking-wide text-ink/70">
-              Notifications
-            </h2>
-            <ul className="flex flex-col gap-2">
-              {state.notifications.map((entry) => (
-                <li key={entry.time} className="rounded border border-rule p-2.5">
-                  <div className="flex items-center justify-between">
-                    <Pill size="sm" tone={decisionTone[entry.decision]}>
-                      {decisionLabel[entry.decision]}
-                    </Pill>
-                    <span className="font-sans text-[11px] text-ink/70 tabular-nums">
-                      {entry.time}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 font-display text-sm font-medium italic text-ink/80">
-                    &ldquo;{entry.justification}&rdquo;
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </div>
+        <section className="flex flex-col gap-3 rounded-lg border border-rule bg-panel p-4 shadow-sm">
+          <h2 className="font-sans text-xs font-medium uppercase tracking-wide text-ink/70">
+            Notifications
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {state.notifications.map((entry) => (
+              <li key={entry.time} className="rounded border border-rule p-2.5">
+                <div className="flex items-center justify-between">
+                  <Pill size="sm" tone={decisionTone[entry.decision]}>
+                    {decisionLabel[entry.decision]}
+                  </Pill>
+                  <span className="font-sans text-[11px] text-ink/70 tabular-nums">
+                    {entry.time}
+                  </span>
+                </div>
+                <p className="mt-1.5 font-display text-sm font-medium italic text-ink/80">
+                  &ldquo;{entry.justification}&rdquo;
+                </p>
+              </li>
+            ))}
+          </ul>
         </section>
       </main>
     </div>

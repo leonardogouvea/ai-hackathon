@@ -1,7 +1,7 @@
 /**
  * Mock data shaped after /docs/api-contract.md so swapping to the real API
  * later is a drop-in: replace `scenarios[key]` with a fetch of /status +
- * /alerts (+ the /events stream for the waveform), same field names.
+ * /alerts, same field names.
  */
 
 export type ActivityClass = "fall" | "lying" | "idle" | "transition" | "walking";
@@ -35,17 +35,7 @@ export type ScenarioState = {
   lastDecision: Decision;
   timeline: TimelineEntry[];
   notifications: Notification[];
-  waveform: number[];
 };
-
-function wave(length: number, amplitude: number, spikeAt?: number, spikeHeight = 0): number[] {
-  return Array.from({ length }, (_, i) => {
-    const base = Math.sin(i / 3) * amplitude + Math.sin(i / 7) * (amplitude / 2);
-    const spike =
-      spikeAt !== undefined ? spikeHeight * Math.exp(-((i - spikeAt) ** 2) / 4) : 0;
-    return base + spike;
-  });
-}
 
 const baseNotifications: Notification[] = [
   {
@@ -69,7 +59,6 @@ export const scenarios: Record<ScenarioKey, ScenarioState> = {
     lastDecision: "OBSERVE",
     timeline: [{ activity: "walking" }, { activity: "transition" }, { activity: "idle" }],
     notifications: baseNotifications,
-    waveform: wave(40, 4),
   },
   real_fall: {
     currentActivity: "fall",
@@ -86,7 +75,6 @@ export const scenarios: Record<ScenarioKey, ScenarioState> = {
       },
       ...baseNotifications,
     ],
-    waveform: wave(40, 3, 32, 40),
   },
   false_positive: {
     currentActivity: "transition",
@@ -102,6 +90,5 @@ export const scenarios: Record<ScenarioKey, ScenarioState> = {
       },
       ...baseNotifications,
     ],
-    waveform: wave(40, 3, 20, 12),
   },
 };
