@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CloseIcon } from "@/components/close-icon";
 import { SignalMark } from "@/components/signal-mark";
+import { SignalWaveform } from "@/components/signal-waveform";
+import { useCsiWaveform } from "@/lib/use-csi-waveform";
 
 type SignalQuality = "strong" | "weak" | "lost";
 
@@ -44,6 +46,7 @@ export function SignalStatusBadge({
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const { samples, activityClass } = useCsiWaveform();
 
   useEffect(() => {
     if (!open) return;
@@ -84,9 +87,14 @@ export function SignalStatusBadge({
         className="absolute right-0 z-10 mt-2 w-56 rounded-lg border border-rule bg-panel p-3 font-sans text-xs text-ink/70 shadow-lg"
       >
         <div className="flex items-start justify-between gap-2">
-          <div>
+          <div className="min-w-0 flex-1">
             <p>{qualityDetail[quality]}</p>
             <p className="mt-1 text-ink/70">Updated 2s ago</p>
+            {samples.length > 0 && (
+              <div className="mt-2 h-12 w-full">
+                <SignalWaveform samples={samples} activityClass={activityClass} />
+              </div>
+            )}
           </div>
           <button
             type="button"
