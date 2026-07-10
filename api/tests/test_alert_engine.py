@@ -1,16 +1,15 @@
-import pytest
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import patch
 
-from app.services.alert_engine import AlertEngine
 from app.models.schemas import CSIEvent, ElderlyProfile, ReasoningDecision
+from app.services.alert_engine import AlertEngine
 
 
 def _event(**kwargs) -> CSIEvent:
     defaults = dict(
         event_id="evt-001",
         session_id="ses-001",
-        timestamp=datetime(2026, 7, 9, 2, 30, tzinfo=timezone.utc),
+        timestamp=datetime(2026, 7, 9, 2, 30, tzinfo=UTC),
         activity_class="fall",
         confidence=0.94,
         immobility_duration_seconds=35.0,
@@ -194,7 +193,7 @@ def test_get_alerts_since_filter():
     engine = AlertEngine()
     engine.process(_event(), reasoning=None, elderly_profile=_profile())
 
-    future = datetime.now(timezone.utc) + timedelta(hours=1)
+    future = datetime.now(UTC) + timedelta(hours=1)
     assert engine.get_alerts(since=future) == []
 
 
@@ -214,6 +213,7 @@ def test_caregiver_notified_logs_warning():
 def test_guardrail_threshold_configurable(monkeypatch):
     monkeypatch.setenv("GUARDRAIL_FALL_CONFIDENCE", "0.99")
     import importlib
+
     import app.services.alert_engine as mod
     importlib.reload(mod)
     engine = mod.AlertEngine()

@@ -1,17 +1,18 @@
 import json
-import pytest
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
-from app.services.reasoning import ReasoningService
-from app.services.fireworks_client import FireworksClient, FireworksResponse
+
+import pytest
 from app.models.schemas import CSIEvent
+from app.services.fireworks_client import FireworksClient, FireworksResponse
+from app.services.reasoning import ReasoningService
 
 
 def _event(**kwargs) -> CSIEvent:
     defaults = dict(
         event_id="evt-001",
         session_id="ses-001",
-        timestamp=datetime(2026, 7, 9, 2, 30, tzinfo=timezone.utc),
+        timestamp=datetime(2026, 7, 9, 2, 30, tzinfo=UTC),
         activity_class="fall",
         confidence=0.94,
         immobility_duration_seconds=12.0,

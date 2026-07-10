@@ -5,9 +5,9 @@ running on the customer's router. Runs the same Gemma reasoning + alert engine
 pipeline as the replay/live stream path.
 """
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Header
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
 from app.models.schemas import CSIEvent
@@ -60,7 +60,7 @@ async def sensor_event(body: SensorEventRequest, token: str = Depends(_verify_to
     )
 
     session_state.current_activity = body.activity_class
-    session_state.last_event_at = datetime.now(timezone.utc)
+    session_state.last_event_at = datetime.now(UTC)
     session_state.immobility_duration_seconds = body.immobility_duration_seconds
 
     context = {

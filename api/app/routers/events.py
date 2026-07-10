@@ -26,7 +26,7 @@ async def _event_generator():
         try:
             payload = await asyncio.wait_for(queue.get(), timeout=2.0)
             yield f"data: {json.dumps(payload, default=str)}\n\n"
-        except asyncio.TimeoutError:
+        except TimeoutError:
             yield f"data: {json.dumps({'type': 'heartbeat'})}\n\n"
 
 
