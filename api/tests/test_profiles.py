@@ -5,11 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.models.schemas import (
-    CaregiverCreateRequest,
-    ElderlyPersonCreateRequest,
-    ElderlyPersonUpdateRequest,
-)
+from app.models.schemas import CaregiverCreateRequest, ElderlyPersonCreateRequest
 from app.services.profile_store import ProfileStore
 
 
@@ -60,6 +56,7 @@ def test_update_elderly():
     req = ElderlyPersonCreateRequest(name="Carlos", age=75, mobility_level="medium")
     p = store.create_elderly(req)
 
+    from app.models.schemas import ElderlyPersonUpdateRequest
     updated = store.update_elderly(p.elderly_id, ElderlyPersonUpdateRequest(age=76, notes="uses walker"))
     assert updated.age == 76
     assert updated.notes == "uses walker"
@@ -68,6 +65,7 @@ def test_update_elderly():
 
 def test_update_elderly_not_found():
     store = ProfileStore()
+    from app.models.schemas import ElderlyPersonUpdateRequest
     result = store.update_elderly("nonexistent", ElderlyPersonUpdateRequest(age=80))
     assert result is None
 
