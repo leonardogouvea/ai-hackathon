@@ -1,0 +1,11 @@
+# Training-only dependencies. Do NOT list torch/torchvision here — they ship
+# ROCm-linked in the rocm/pytorch base image (see model/train.Dockerfile).
+# Pinned to what's actually been run and verified (#33) — bump deliberately,
+# not by dropping the version pins.
+numpy==2.5.1
+scipy==1.18.0
+pandas==3.0.3
+scikit-learn==1.9.0
+PyWavelets==1.9.0
+matplotlib==3.11.0
+tqdm==4.68.4

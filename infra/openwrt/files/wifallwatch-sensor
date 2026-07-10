@@ -1,0 +1,29 @@
+#!/bin/sh /etc/rc.common
+# WiFall Watch sensor — OpenWrt init.d script
+# Installed to /etc/init.d/wifallwatch-sensor by the opkg package
+
+START=99
+STOP=10
+USE_PROCD=1
+
+PROG=/usr/bin/wifallwatch-sensor
+
+start_service() {
+    local api_url account_token interface
+
+    config_load wifallwatch
+    config_get api_url    main api_url    "https://api.wifallwatch.com"
+    config_get account_token main account_token ""
+    config_get interface  main interface  "wlan0"
+
+    procd_open_instance
+    procd_set_param command "$PROG" \
+        --api-url "$api_url" \
+        --token "$account_token" \
+        --interface "$interface"
+    procd_set_param env WIFALLWATCH_API_URL="$api_url" WIFALLWATCH_ACCOUNT_TOKEN="$account_token"
+    procd_set_param respawn 3600 5 5
+    procd_set_param stdout 1
+    procd_set_param stderr 1
+    procd_close_instance
+}
