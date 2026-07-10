@@ -78,27 +78,26 @@ export function SignalStatusBadge({
         Signal: {qualityLabel[quality]}
       </button>
 
-      {open && (
-        <div
-          id="signal-status-detail"
-          className="absolute right-0 z-10 mt-2 w-56 rounded-lg border border-rule bg-panel p-3 font-sans text-xs text-ink/70 shadow-lg"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p>{qualityDetail[quality]}</p>
-              <p className="mt-1 text-ink/70">Updated 2s ago</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close"
-              className="flex-none touch-manipulation rounded text-ink/50 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
-            >
-              <CloseIcon />
-            </button>
+      <div
+        id="signal-status-detail"
+        hidden={!open}
+        className="absolute right-0 z-10 mt-2 w-56 rounded-lg border border-rule bg-panel p-3 font-sans text-xs text-ink/70 shadow-lg"
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p>{qualityDetail[quality]}</p>
+            <p className="mt-1 text-ink/70">Updated 2s ago</p>
           </div>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Close"
+            className="flex-none touch-manipulation rounded text-ink/50 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
+          >
+            <CloseIcon />
+          </button>
         </div>
-      )}
+      </div>
     </div>
   );
 }

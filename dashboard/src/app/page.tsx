@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivityTimeline } from "@/components/activity-timeline";
 import { Pill } from "@/components/pill";
 import { PlayIcon } from "@/components/play-icon";
@@ -34,9 +34,36 @@ function formatImmobility(seconds: number | null): string {
   return `Still for ${m}:${s.toString().padStart(2, "0")}`;
 }
 
+function readScenarioFromLocation(): ScenarioKey {
+  const param = new URLSearchParams(window.location.search).get("scenario");
+  return param === "real_fall" || param === "false_positive" ? param : "idle";
+}
+
 export default function Home() {
   const [scenario, setScenario] = useState<ScenarioKey>("idle");
   const state = scenarios[scenario];
+
+  // Deep-link the active scenario so a demo run can be reloaded or shared
+  // mid-recording, e.g. ?scenario=real_fall. Deliberately deferred to an
+  // effect rather than a useState lazy initializer: this page is statically
+  // prerendered, so reading window.location during render would return a
+  // different value at build time vs. on the client and cause a hydration
+  // mismatch. Reading it post-mount avoids that at the cost of one extra
+  // render right after mount.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setScenario(readScenarioFromLocation());
+  }, []);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (scenario === "idle") {
+      url.searchParams.delete("scenario");
+    } else {
+      url.searchParams.set("scenario", scenario);
+    }
+    window.history.replaceState(null, "", url);
+  }, [scenario]);
 
   return (
     <div className="flex flex-1 justify-center px-4 py-10 sm:px-8">
@@ -64,6 +91,10 @@ export default function Home() {
             </button>
           </div>
         </header>
+
+        <p aria-live="polite" className="sr-only">
+          {activityLabel[state.currentActivity]}. {decisionLabel[state.lastDecision]}.
+        </p>
 
         <section className="flex flex-col gap-4 rounded-lg border border-rule bg-panel p-5 shadow-sm sm:flex-row sm:items-center">
           <div className="flex flex-1 items-start gap-4 sm:items-center">
