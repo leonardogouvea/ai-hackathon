@@ -2,7 +2,7 @@
 # Builds the Next.js dashboard and serves it on port 3000.
 #
 # Usage (from repo root):
-#   docker compose --profile full up
+#   docker compose up
 FROM node:20-alpine
 WORKDIR /app
 COPY package*.json ./
