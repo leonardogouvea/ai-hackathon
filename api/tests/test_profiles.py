@@ -2,6 +2,8 @@
 from datetime import UTC, datetime
 
 import pytest
+from fastapi.testclient import TestClient
+
 from app.main import app
 from app.models.schemas import (
     CaregiverCreateRequest,
@@ -9,7 +11,6 @@ from app.models.schemas import (
     ElderlyPersonUpdateRequest,
 )
 from app.services.profile_store import ProfileStore
-from fastapi.testclient import TestClient
 
 
 # ---------------------------------------------------------------------------

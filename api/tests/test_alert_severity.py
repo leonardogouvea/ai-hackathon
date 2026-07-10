@@ -2,10 +2,11 @@
 from datetime import UTC, datetime
 
 import pytest
+from fastapi.testclient import TestClient
+
 from app.main import app
 from app.models.schemas import CSIEvent, ElderlyProfile, ReasoningDecision
 from app.services.alert_engine import AlertEngine
-from fastapi.testclient import TestClient
 
 
 def _event(**kwargs) -> CSIEvent:
