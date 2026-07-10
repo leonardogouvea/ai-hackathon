@@ -82,9 +82,26 @@ export function useLiveSession(): {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const samplesRef = useRef<number[]>([]);
   const notificationIdRef = useRef(0);
+  // The /status seed fetch and the SSE stream both write sessionActive with
+  // no inherent ordering — the fetch is a slower round-trip and can resolve
+  // after SSE has already reported the session ended, reviving a dead
+  // session in the UI. Once SSE has spoken (a real csi_data-start or done
+  // event), it's authoritative and the seed becomes a no-op.
+  const hasSeenSessionEventRef = useRef(false);
 
   useEffect(() => {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+
+    // A page reload while a replay is already running (single global backend
+    // session) would otherwise show both demo buttons enabled, and clicking
+    // one would hit a 409 — seed sessionActive from the current server state.
+    fetch(`${apiUrl}/status`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { stream_active?: boolean } | null) => {
+        if (json?.stream_active && !hasSeenSessionEventRef.current) setSessionActive(true);
+      })
+      .catch(() => {});
+
     const source = new EventSource(`${apiUrl}/events`);
 
     // `time` mixes a client clock (reasoning has no server timestamp) and a
@@ -103,6 +120,7 @@ export function useLiveSession(): {
       if (payload.type === "csi_data") {
         const { timestep_start, data } = payload as CsiDataEvent;
         if (timestep_start === 0) {
+          hasSeenSessionEventRef.current = true;
           samplesRef.current = [];
           setSessionActive(true);
           setTimeline([]);
@@ -151,8 +169,8 @@ export function useLiveSession(): {
         });
       } else if (payload.type === "done") {
         // Session ended — hand control back to the demo buttons' mock state
-        // rather than freezing the hero card on the last live snapshot, since
-        // #45 hasn't wired those buttons to trigger a real replay yet.
+        // rather than freezing the hero card on the last live snapshot.
+        hasSeenSessionEventRef.current = true;
         setSessionActive(false);
         setTimeline([]);
         setStatus(initialStatus);

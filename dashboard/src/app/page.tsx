@@ -7,8 +7,10 @@ import { PlayIcon } from "@/components/play-icon";
 import { SignalMark } from "@/components/signal-mark";
 import { SignalStatusBadge } from "@/components/signal-status-badge";
 import { SignalWaveform } from "@/components/signal-waveform";
+import { startReplay } from "@/lib/api";
 import {
   activityLabel,
+  DEMO_ELDERLY_PROFILE,
   scenarios,
   type Decision,
   type DecisionSource,
@@ -50,7 +52,7 @@ const sourceAccent: Record<DecisionSource, string> = {
 };
 
 const buttonClass =
-  "flex w-full touch-manipulation items-center justify-center gap-2 rounded-md bg-ink px-4 py-2 font-sans text-sm font-medium text-panel transition-colors hover:bg-ink/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-cream lg:w-auto";
+  "flex w-full touch-manipulation items-center justify-center gap-2 rounded-md bg-ink px-4 py-2 font-sans text-sm font-medium text-panel transition-colors hover:bg-ink/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-cream disabled:opacity-50 disabled:cursor-not-allowed lg:w-auto";
 
 function formatImmobility(seconds: number | null): string {
   if (seconds === null) return "Moving";
@@ -66,12 +68,13 @@ function readScenarioFromLocation(): ScenarioKey {
 
 export default function Home() {
   const [scenario, setScenario] = useState<ScenarioKey>("idle");
+  const [isStarting, setIsStarting] = useState(false);
   const mockState = scenarios[scenario];
-  const { samples, activityClass, timeline, status, notifications } = useLiveSession();
+  const { samples, activityClass, sessionActive, timeline, status, notifications } = useLiveSession();
+  const isRunning = isStarting || sessionActive;
 
   // Prefer live data once a real prediction has arrived; otherwise fall back
-  // to the button-driven mock state (same rule already used for Motion below,
-  // needed until #45 wires the demo buttons to the real API).
+  // to the button-driven mock state (same rule already used for Motion below).
   const state: ScenarioState = status.currentActivity
     ? {
         ...mockState,
@@ -82,6 +85,22 @@ export default function Home() {
         notifications,
       }
     : mockState;
+
+  async function handleSimulate(key: Exclude<ScenarioKey, "idle">) {
+    setScenario(key);
+    setIsStarting(true);
+    try {
+      await startReplay(key);
+    } catch (err) {
+      // Network error or a stray 409 (session already running) — the mock
+      // preview above already reflects the click either way, so just make
+      // sure the buttons don't stay stuck disabled. Logged (not surfaced in
+      // the UI) so a failed start during a live demo is at least debuggable.
+      console.error("Failed to start replay:", err);
+    } finally {
+      setIsStarting(false);
+    }
+  }
 
   // Deep-link the active scenario so a demo run can be reloaded or shared
   // mid-recording, e.g. ?scenario=real_fall. Deliberately deferred to an
@@ -121,13 +140,25 @@ export default function Home() {
           <div className="hidden h-6 w-px bg-rule lg:block" aria-hidden="true" />
 
           <div className="flex w-full flex-col gap-2 lg:w-auto lg:flex-row">
-            <button className={buttonClass} onClick={() => setScenario("real_fall")}>
+            <button
+              className={buttonClass}
+              disabled={isRunning}
+              onClick={() => handleSimulate("real_fall")}
+            >
               <PlayIcon />
-              Simulate a fall
+              {/* scenario stays "idle" if a reload seeded isRunning from
+                  /status before any button was clicked or SSE data arrived —
+                  in that case we don't know which demo is running, so both
+                  buttons say so rather than only one guessing wrong. */}
+              {isRunning && (scenario === "real_fall" || scenario === "idle") ? "Running…" : "Simulate a fall"}
             </button>
-            <button className={buttonClass} onClick={() => setScenario("false_positive")}>
+            <button
+              className={buttonClass}
+              disabled={isRunning}
+              onClick={() => handleSimulate("false_positive")}
+            >
               <PlayIcon />
-              Simulate a false alarm
+              {isRunning && (scenario === "false_positive" || scenario === "idle") ? "Running…" : "Simulate a false alarm"}
             </button>
           </div>
         </header>
@@ -144,7 +175,8 @@ export default function Home() {
               </div>
               <div className="min-w-0 flex-1">
                 <h2 className="font-display text-lg font-semibold text-ink">
-                  Maria, 82 <span className="text-ink/70">· low mobility</span>
+                  {DEMO_ELDERLY_PROFILE.name}, {DEMO_ELDERLY_PROFILE.age}{" "}
+                  <span className="text-ink/70">· {DEMO_ELDERLY_PROFILE.mobility_level} mobility</span>
                 </h2>
                 <div className="mt-2 flex flex-wrap items-center gap-4">
                   <Pill>{activityLabel[state.currentActivity]}</Pill>
