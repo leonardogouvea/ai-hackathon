@@ -18,11 +18,10 @@ from pathlib import Path
 import numpy as np
 import torch
 import torch.nn as nn
-from sklearn.metrics import classification_report
-from torch.utils.data import DataLoader, TensorDataset
-
 from architecture import CNNLSTM
 from preprocessing.labels import UT_HAR_LABELS
+from sklearn.metrics import classification_report
+from torch.utils.data import DataLoader, TensorDataset
 
 
 def load_split(data_dir: Path, split: str) -> tuple[torch.Tensor, torch.Tensor]:

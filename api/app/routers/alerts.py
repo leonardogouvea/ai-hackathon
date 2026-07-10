@@ -2,7 +2,6 @@ from datetime import datetime
 
 from fastapi import APIRouter, Query
 
-from app.models.schemas import Alert
 from app.services.alert_engine import alert_engine
 
 router = APIRouter(prefix="/alerts", tags=["alerts"])

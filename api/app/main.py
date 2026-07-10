@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import health, stream, events, alerts, status, router_setup, sensor
+from app.routers import alerts, events, health, router_setup, sensor, status, stream
 from app.services.detection import detection_service
 
 

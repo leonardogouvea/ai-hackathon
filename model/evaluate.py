@@ -13,17 +13,18 @@ Run from repo root (requires preprocessing pipeline to have run first):
 import sys
 from pathlib import Path
 
+import matplotlib
 import numpy as np
 import torch
-import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sklearn.metrics import (
-    confusion_matrix,
     classification_report,
+    confusion_matrix,
+    f1_score,
     precision_score,
     recall_score,
-    f1_score,
 )
 
 sys.path.insert(0, str(Path(__file__).parent))

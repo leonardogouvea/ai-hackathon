@@ -1,11 +1,11 @@
 import logging
 import os
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.models.schemas import Alert, CSIEvent, ElderlyProfile, ReasoningDecision
-from app.services.emergency_numbers import get_emergency_number
 from app.services import twilio_notifier
+from app.services.emergency_numbers import get_emergency_number
 
 logger = logging.getLogger(__name__)
 
@@ -90,7 +90,7 @@ class AlertEngine:
         return Alert(
             alert_id=str(uuid.uuid4()),
             session_id=event.session_id,
-            triggered_at=datetime.now(timezone.utc),
+            triggered_at=datetime.now(UTC),
             activity_class=event.activity_class,
             confidence=event.confidence,
             decision_source=decision_source,

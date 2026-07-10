@@ -13,7 +13,7 @@ import asyncio
 import logging
 import os
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -51,7 +51,7 @@ async def run_replay(scenario: str, speed: float) -> None:
 
     # Run inference on the full window
     activity_class, confidence = detection_service.predict(window)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     event = CSIEvent(
         event_id=str(uuid.uuid4()),
@@ -89,7 +89,7 @@ async def run_replay(scenario: str, speed: float) -> None:
             immob_event = CSIEvent(
                 event_id=str(uuid.uuid4()),
                 session_id=session_state.session_id,
-                timestamp=datetime.now(timezone.utc),
+                timestamp=datetime.now(UTC),
                 activity_class="fall",
                 confidence=confidence,
                 immobility_duration_seconds=immobility_s,

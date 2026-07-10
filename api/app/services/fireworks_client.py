@@ -1,6 +1,7 @@
-import httpx
 import os
 from dataclasses import dataclass
+
+import httpx
 
 FIREWORKS_API_URL = "https://api.fireworks.ai/inference/v1/chat/completions"
 DEFAULT_MODEL = "accounts/fireworks/models/gemma-3-27b-it"  # verified against fireworks.ai/models

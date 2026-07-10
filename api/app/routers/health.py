@@ -1,6 +1,9 @@
+from datetime import UTC, datetime
+
 from fastapi import APIRouter
-from datetime import datetime, timezone
+
 from app.models.schemas import HealthResponse
+from app.services.detection import detection_service
 
 router = APIRouter()
 
@@ -10,5 +13,6 @@ async def health():
     return HealthResponse(
         status="ok",
         version="0.1.0",
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
+        model_loaded=detection_service.model_loaded,
     )
