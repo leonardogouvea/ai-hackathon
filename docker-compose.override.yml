@@ -1,0 +1,19 @@
+# Dev overrides — auto-loaded by `docker compose up` (never used in prod).
+#
+# Key difference from production:
+#   - API runs with --reload: save a .py file → uvicorn restarts in <1s, no rebuild needed
+#   - Source code is mounted as a volume so changes are reflected immediately
+#
+# Production (skips this file):
+#   docker compose -f docker-compose.yml up -d
+
+services:
+  api:
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ./api/app:/app/app                      # live-reload Python source
+      - ./model:/app/model                       # pick up model changes without rebuild
+      - ./data/scenarios:/app/data/scenarios     # pick up new scenario files without rebuild
+    environment:
+      - PYTHONDONTWRITEBYTECODE=1
+      - PYTHONUNBUFFERED=1
