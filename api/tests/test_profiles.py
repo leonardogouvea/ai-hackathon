@@ -1,5 +1,5 @@
 """Tests for profile management endpoints and store."""
-from datetime import datetime
+from datetime import UTC, datetime
 
 import pytest
 from app.main import app
@@ -46,6 +46,7 @@ def test_create_and_get_elderly():
     assert "hypertension" in p.known_conditions
     assert "vision impairment" in p.disabilities
     assert isinstance(p.created_at, datetime)
+    assert p.created_at.tzinfo is UTC
     assert store.get_elderly(p.elderly_id) == p
 
 
