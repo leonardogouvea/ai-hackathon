@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 from app.models.schemas import CSIEvent, ElderlyProfile, ReasoningDecision
@@ -203,7 +203,6 @@ def test_get_alerts_limit():
 
 
 def test_get_alerts_since_filter():
-    from datetime import timedelta
     engine = AlertEngine()
     engine.process(_event(), reasoning=None, elderly_profile=_profile())
 
@@ -225,15 +224,10 @@ def test_caregiver_notified_logs_warning():
 # --- Guardrail threshold override via env ---
 
 def test_guardrail_threshold_configurable(monkeypatch):
-    monkeypatch.setenv("GUARDRAIL_FALL_CONFIDENCE", "0.99")
-    import importlib
-
     import app.services.alert_engine as mod
-    importlib.reload(mod)
-    engine = mod.AlertEngine()
+    monkeypatch.setattr(mod, "GUARDRAIL_FALL_CONFIDENCE", 0.99)
+    engine = AlertEngine()
 
     # confidence=0.94 is below the new threshold of 0.99 → guardrail shouldn't fire
     alert = engine.process(_event(confidence=0.94), reasoning=None, elderly_profile=_profile())
     assert alert is None
-
-    importlib.reload(mod)  # restore defaults

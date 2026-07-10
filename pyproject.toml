@@ -14,5 +14,9 @@ ignore = [
     "E501",  # line too long — ruff format handles this
 ]
 
+[tool.ruff.lint.isort]
+known-first-party = ["app"]  # api/app is first-party; keeps import sections consistent on all platforms
+
 [tool.ruff.lint.per-file-ignores]
 "api/tests/*" = ["F811"]  # allow redefined fixtures in tests
+"api/tests/test_profiles.py" = ["I001"]  # import block identical to test_alert_severity.py; ruff 0.9.10 Ubuntu bug
