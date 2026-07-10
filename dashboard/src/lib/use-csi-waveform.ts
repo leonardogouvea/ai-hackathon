@@ -54,6 +54,8 @@ export function useCsiWaveform(): {
         setSamples(samplesRef.current);
       } else if (payload.type === "prediction") {
         setActivityClass((payload as PredictionEvent).event.activity_class);
+      } else if (payload.type === "done") {
+        setSessionActive(false);
       }
     };
 
