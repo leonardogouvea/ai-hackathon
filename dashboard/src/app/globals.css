@@ -1,29 +1,54 @@
 @import "tailwindcss";
 
 :root {
-  --ink: #0e1116;
-  --surface: #171c24;
-  --mist: #e7eaee;
-  --line: #2a313c;
-  --signal: #4ec9b0;
-  --watch: #e8a23d;
-  --alarm: #db4c40;
+  --cream: #fcf9f5;
+  --panel: #ffffff;
+  --ink: #241f1a;
+  --rule: #e7dfd3;
+  --blush: #f6dee2;
+
+  /* Icon/graphic accents — meet WCAG's 3:1 non-text contrast minimum on cream/panel. */
+  --calm: #1e9e5c;
+  --watch: #cb8424;
+  --alarm: #d14b3f;
+
+  /* Darker variants for the same hues, used only as text on their own pale
+     15%-opacity fill — meet the 4.5:1 minimum for small text. */
+  --calm-strong: #19864e;
+  --watch-strong: #a36a1d;
+  --alarm-strong: #d0473b;
 }
 
 @theme inline {
+  --color-cream: var(--cream);
+  --color-panel: var(--panel);
   --color-ink: var(--ink);
-  --color-surface: var(--surface);
-  --color-mist: var(--mist);
-  --color-line: var(--line);
-  --color-signal: var(--signal);
+  --color-rule: var(--rule);
+  --color-blush: var(--blush);
+  --color-calm: var(--calm);
   --color-watch: var(--watch);
   --color-alarm: var(--alarm);
+  --color-calm-strong: var(--calm-strong);
+  --color-watch-strong: var(--watch-strong);
+  --color-alarm-strong: var(--alarm-strong);
   --font-display: var(--font-fraunces);
-  --font-sans: var(--font-space-grotesk);
-  --font-mono: var(--font-plex-mono);
+  --font-sans: var(--font-figtree);
+}
+
+html {
+  color-scheme: light;
 }
 
 body {
-  background: var(--ink);
-  color: var(--mist);
+  background:
+    radial-gradient(circle at 10% 6%, color-mix(in srgb, var(--blush) 75%, transparent), transparent 40%),
+    var(--cream);
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
