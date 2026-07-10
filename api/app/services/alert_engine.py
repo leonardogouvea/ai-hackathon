@@ -3,7 +3,14 @@ import os
 import uuid
 from datetime import UTC, datetime
 
-from app.models.schemas import Alert, CSIEvent, ElderlyProfile, ReasoningDecision
+from app.models.schemas import (
+    Alert,
+    AlertSeverity,
+    AlertType,
+    CSIEvent,
+    ElderlyProfile,
+    ReasoningDecision,
+)
 from app.services import twilio_notifier
 from app.services.emergency_numbers import get_emergency_number
 
@@ -28,6 +35,7 @@ class AlertEngine:
         event: CSIEvent,
         reasoning: ReasoningDecision | None,
         elderly_profile: ElderlyProfile | None = None,
+        elderly_id: str | None = None,
     ) -> Alert | None:
         guardrail = self._guardrail_fires(event)
 
@@ -46,7 +54,10 @@ class AlertEngine:
                 summary=summary,
                 justification=_GUARDRAIL_JUSTIFICATION,
                 decision_source="guardrail",
+                severity="critical",
+                alert_type="fall_detected",
                 emergency_number=emergency_number,
+                elderly_id=elderly_id,
             )
         elif reasoning and reasoning.decision == "ALERT":
             alert = self._make_alert(
@@ -54,7 +65,10 @@ class AlertEngine:
                 summary=reasoning.summary or self._template_summary(event, elderly_profile),
                 justification=reasoning.justification,
                 decision_source="llm",
+                severity="critical",
+                alert_type="fall_detected",
                 emergency_number=emergency_number,
+                elderly_id=elderly_id,
             )
         else:
             return None
@@ -63,12 +77,67 @@ class AlertEngine:
         self._notify_caregiver(alert, elderly_profile)
         return alert
 
+    def create_warning(
+        self,
+        session_id: str,
+        activity_class: str,
+        alert_type: AlertType,
+        justification: str,
+        elderly_profile: ElderlyProfile | None = None,
+        elderly_id: str | None = None,
+        immobility_duration_seconds: float | None = None,
+    ) -> Alert:
+        """Create a non-critical warning alert (extended immobility, bed time, no movement)."""
+        name = elderly_profile.name if elderly_profile else "monitored person"
+        type_labels: dict[AlertType, str] = {
+            "extended_immobility": "Extended immobility detected",
+            "extended_bed_time": "Extended time in bed detected",
+            "no_movement": "No movement detected",
+        }
+        summary = f"{type_labels.get(alert_type, 'Warning')} for {name}. {justification}"
+
+        alert = Alert(
+            alert_id=str(uuid.uuid4()),
+            session_id=session_id,
+            triggered_at=datetime.now(UTC),
+            activity_class=activity_class,  # type: ignore[arg-type]
+            confidence=1.0,
+            decision_source="manual",
+            summary=summary,
+            justification=justification,
+            caregiver_notified=False,
+            emergency_number=None,
+            severity="warning",
+            alert_type=alert_type,
+            elderly_id=elderly_id,
+        )
+        self._alerts.append(alert)
+        logger.info(
+            "[WARNING ALERT] %s — type=%s elderly_id=%s alert_id=%s",
+            name,
+            alert_type,
+            elderly_id,
+            alert.alert_id,
+        )
+        return alert
+
     def get_alerts(
-        self, limit: int = 50, since: datetime | None = None
+        self,
+        limit: int = 50,
+        since: datetime | None = None,
+        severity: AlertSeverity | None = None,
+        alert_type: AlertType | None = None,
+        elderly_id: str | None = None,
     ) -> list[Alert]:
         alerts = self._alerts
         if since:
             alerts = [a for a in alerts if a.triggered_at >= since]
+        if severity:
+            alerts = [a for a in alerts if a.severity == severity]
+        if alert_type:
+            alerts = [a for a in alerts if a.alert_type == alert_type]
+        if elderly_id:
+            alerts = [a for a in alerts if a.elderly_id == elderly_id]
         return list(reversed(alerts))[:limit]
 
     def _guardrail_fires(self, event: CSIEvent) -> bool:
@@ -85,7 +154,10 @@ class AlertEngine:
         summary: str,
         justification: str,
         decision_source: str,
+        severity: AlertSeverity = "critical",
+        alert_type: AlertType = "fall_detected",
         emergency_number: str | None = None,
+        elderly_id: str | None = None,
     ) -> Alert:
         return Alert(
             alert_id=str(uuid.uuid4()),
@@ -98,6 +170,9 @@ class AlertEngine:
             justification=justification,
             caregiver_notified=False,
             emergency_number=emergency_number,
+            severity=severity,
+            alert_type=alert_type,
+            elderly_id=elderly_id,
         )
 
     def _template_summary(

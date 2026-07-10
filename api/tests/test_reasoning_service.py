@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+
 from app.models.schemas import CSIEvent
 from app.services.fireworks_client import FireworksClient, FireworksResponse
 from app.services.reasoning import ReasoningService
