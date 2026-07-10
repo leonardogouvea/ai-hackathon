@@ -6,7 +6,7 @@
 
 export type ActivityClass = "fall" | "lying" | "idle" | "transition" | "walking";
 export type Decision = "IGNORE" | "OBSERVE" | "ALERT";
-export type DecisionSource = "llm" | "guardrail";
+export type DecisionSource = "llm" | "guardrail" | "manual";
 
 export const activityLabel: Record<ActivityClass, string> = {
   fall: "Fall detected",
@@ -22,10 +22,15 @@ export type TimelineEntry = {
 };
 
 export type Notification = {
+  // Stable React list key. `time` alone isn't unique — it mixes a client
+  // clock and a server clock at second granularity and can collide.
+  id: string;
   time: string;
   decision: Decision;
   decisionSource: DecisionSource;
+  confidence: number;
   justification: string;
+  summary: string | null;
 };
 
 export type ScenarioKey = "idle" | "real_fall" | "false_positive";
@@ -40,16 +45,22 @@ export type ScenarioState = {
 
 const baseNotifications: Notification[] = [
   {
+    id: "mock-observe-1431",
     time: "14:31",
     decision: "OBSERVE",
     decisionSource: "llm",
+    confidence: 0.7,
     justification: "logging only",
+    summary: "Resident paused briefly — no signs of distress.",
   },
   {
+    id: "mock-ignore-1428",
     time: "14:28",
     decision: "IGNORE",
     decisionSource: "llm",
+    confidence: 0.85,
     justification: "no concern",
+    summary: "Normal activity.",
   },
 ];
 
@@ -76,11 +87,14 @@ export const scenarios: Record<ScenarioKey, ScenarioState> = {
     ],
     notifications: [
       {
+        id: "mock-alert-1432",
         time: "14:32",
         decision: "ALERT",
         decisionSource: "guardrail",
+        confidence: 0.92,
         justification:
           "Guardrail: high-confidence fall with prolonged immobility — alerted independently of LLM reasoning.",
+        summary: "Fall with 30s of immobility — emergency alert triggered.",
       },
       ...baseNotifications,
     ],
@@ -96,10 +110,13 @@ export const scenarios: Record<ScenarioKey, ScenarioState> = {
     ],
     notifications: [
       {
+        id: "mock-ignore-1433",
         time: "14:33",
         decision: "IGNORE",
         decisionSource: "llm",
+        confidence: 0.48,
         justification: "Fast sit-down, low model confidence (48%) — no concern.",
+        summary: "Brief transition, likely a sit-down — not a fall.",
       },
       ...baseNotifications,
     ],

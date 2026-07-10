@@ -7,7 +7,14 @@ import { PlayIcon } from "@/components/play-icon";
 import { SignalMark } from "@/components/signal-mark";
 import { SignalStatusBadge } from "@/components/signal-status-badge";
 import { SignalWaveform } from "@/components/signal-waveform";
-import { activityLabel, scenarios, type Decision, type ScenarioKey, type ScenarioState } from "@/lib/scenarios";
+import {
+  activityLabel,
+  scenarios,
+  type Decision,
+  type DecisionSource,
+  type ScenarioKey,
+  type ScenarioState,
+} from "@/lib/scenarios";
 import { useLiveSession } from "@/lib/use-live-session";
 
 /**
@@ -24,6 +31,22 @@ const decisionTone: Record<Decision, string> = {
   IGNORE: "bg-calm/15 text-calm-strong",
   OBSERVE: "bg-watch/15 text-watch-strong",
   ALERT: "bg-alarm/15 text-alarm-strong",
+};
+
+// The reasoning log is the product's key differentiator (per #44's product
+// thesis) — a guardrail/manual override means the LLM either disagreed or
+// wasn't in the loop, so it gets a visually distinct, more alarming accent
+// than a routine LLM-sourced entry.
+const sourceLabel: Record<DecisionSource, string> = {
+  llm: "Gemma reasoning",
+  guardrail: "Guardrail override",
+  manual: "Manual override",
+};
+
+const sourceAccent: Record<DecisionSource, string> = {
+  llm: "border-l-ink/20",
+  guardrail: "border-l-alarm",
+  manual: "border-l-alarm",
 };
 
 const buttonClass =
@@ -44,13 +67,11 @@ function readScenarioFromLocation(): ScenarioKey {
 export default function Home() {
   const [scenario, setScenario] = useState<ScenarioKey>("idle");
   const mockState = scenarios[scenario];
-  const { samples, activityClass, timeline, status } = useLiveSession();
+  const { samples, activityClass, timeline, status, notifications } = useLiveSession();
 
   // Prefer live data once a real prediction has arrived; otherwise fall back
   // to the button-driven mock state (same rule already used for Motion below,
-  // needed until #45 wires the demo buttons to the real API). Notifications
-  // stay empty rather than mock while live — showing canned mock text next to
-  // a real decision would be actively misleading; the real log is #44's job.
+  // needed until #45 wires the demo buttons to the real API).
   const state: ScenarioState = status.currentActivity
     ? {
         ...mockState,
@@ -58,7 +79,7 @@ export default function Home() {
         immobilityDurationSeconds: status.immobilityDurationSeconds,
         lastDecision: status.lastDecision ?? "OBSERVE",
         timeline,
-        notifications: [],
+        notifications,
       }
     : mockState;
 
@@ -155,24 +176,40 @@ export default function Home() {
 
         <section className="flex flex-col gap-3 rounded-lg border border-rule bg-panel p-4 shadow-sm">
           <h2 className="font-sans text-xs font-medium uppercase tracking-wide text-ink/70">
-            Notifications
+            Decision log
           </h2>
           {state.notifications.length === 0 && (
-            <p className="font-sans text-xs text-ink/50">Decision log coming soon.</p>
+            <p className="font-sans text-xs text-ink/50">Waiting for the first decision…</p>
           )}
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col gap-3">
             {state.notifications.map((entry) => (
-              <li key={entry.time} className="rounded border border-rule p-2.5">
-                <div className="flex items-center justify-between">
-                  <Pill size="sm" tone={decisionTone[entry.decision]}>
-                    {decisionLabel[entry.decision]}
-                  </Pill>
+              <li
+                key={entry.id}
+                className={`rounded border border-rule border-l-4 bg-cream/40 p-3 ${sourceAccent[entry.decisionSource]}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Pill size="sm" tone={decisionTone[entry.decision]}>
+                      {decisionLabel[entry.decision]}
+                    </Pill>
+                    <span className="font-sans text-[11px] font-medium text-ink/70 tabular-nums">
+                      {Math.round(entry.confidence * 100)}%
+                    </span>
+                  </div>
                   <span className="font-sans text-[11px] text-ink/70 tabular-nums">
                     {entry.time}
                   </span>
                 </div>
-                <p className="mt-1.5 font-display text-sm font-medium italic text-ink/80">
-                  &ldquo;{entry.justification}&rdquo;
+                <p className="mt-2 font-display text-base font-semibold text-ink">
+                  {entry.summary || entry.justification}
+                </p>
+                {entry.summary && (
+                  <p className="mt-1 font-display text-sm italic text-ink/70">
+                    &ldquo;{entry.justification}&rdquo;
+                  </p>
+                )}
+                <p className="mt-1.5 font-sans text-[11px] font-medium uppercase tracking-wide text-ink/50">
+                  {sourceLabel[entry.decisionSource]}
                 </p>
               </li>
             ))}
