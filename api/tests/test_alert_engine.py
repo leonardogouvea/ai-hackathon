@@ -56,6 +56,20 @@ def test_guardrail_fires_when_llm_fails():
 
     assert alert is not None
     assert alert.decision_source == "guardrail"
+    # no caregiver_phone on profile → Twilio not called → False
+    assert alert.caregiver_notified is False
+
+
+def test_caregiver_notified_true_when_twilio_sends():
+    engine = AlertEngine()
+    profile = ElderlyProfile(
+        name="Maria", age=82, mobility_level="low",
+        caregiver_phone="+5511999999999", country_code="BR",
+    )
+    with patch("app.services.alert_engine.twilio_notifier.notify", return_value=True):
+        alert = engine.process(_event(), reasoning=None, elderly_profile=profile)
+
+    assert alert is not None
     assert alert.caregiver_notified is True
 
 
