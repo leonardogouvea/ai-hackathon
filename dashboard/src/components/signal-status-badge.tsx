@@ -3,47 +3,42 @@
 import { useEffect, useRef, useState } from "react";
 import { CloseIcon } from "@/components/close-icon";
 import { SignalMark } from "@/components/signal-mark";
+import type { ConnectionStatus } from "@/lib/use-live-session";
 
-type SignalQuality = "strong" | "weak" | "lost";
-
-const qualityLabel: Record<SignalQuality, string> = {
-  strong: "Strong",
-  weak: "Weak",
-  lost: "Lost",
+const connectionLabel: Record<ConnectionStatus, string> = {
+  connected: "Connected",
+  connecting: "Connect",
 };
 
-const qualityTone: Record<SignalQuality, string> = {
-  strong: "bg-calm/15 text-calm-strong",
-  weak: "bg-watch/15 text-watch-strong",
-  lost: "bg-alarm/15 text-alarm-strong",
+const connectionTone: Record<ConnectionStatus, string> = {
+  connected: "bg-calm/15 text-calm-strong",
+  connecting: "bg-watch/15 text-watch-strong",
 };
 
-const qualityHover: Record<SignalQuality, string> = {
-  strong: "hover:bg-calm/25",
-  weak: "hover:bg-watch/25",
-  lost: "hover:bg-alarm/25",
+const connectionHover: Record<ConnectionStatus, string> = {
+  connected: "hover:bg-calm/25",
+  connecting: "hover:bg-watch/25",
 };
 
-const qualityDetail: Record<SignalQuality, string> = {
-  strong: "3 sensors reporting",
-  weak: "1 of 3 sensors reporting",
-  lost: "No sensors reporting",
+const connectionDetail: Record<ConnectionStatus, string> = {
+  connected: "Receiving live updates from the backend.",
+  connecting: "Reconnecting to the sensor stream…",
 };
 
-const qualityMarkState: Record<SignalQuality, "idle" | "watch" | "alert"> = {
-  strong: "idle",
-  weak: "watch",
-  lost: "alert",
+const connectionMarkState: Record<ConnectionStatus, "idle" | "watch"> = {
+  connected: "idle",
+  connecting: "watch",
 };
 
 /**
- * Connection/sensor status — distinct from the elderly-status card, which is
- * where the actual live CSI signal lives (it's data about her, not the system).
+ * Connection status to the backend's event stream — distinct from the
+ * elderly-status card, which is where the actual live CSI signal lives
+ * (it's data about her, not the system).
  */
 export function SignalStatusBadge({
-  quality = "strong",
+  connectionStatus = "connecting",
 }: {
-  quality?: SignalQuality;
+  connectionStatus?: ConnectionStatus;
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -75,10 +70,10 @@ export function SignalStatusBadge({
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls="signal-status-detail"
-        className={`flex touch-manipulation cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 font-sans text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-cream ${qualityTone[quality]} ${qualityHover[quality]}`}
+        className={`flex touch-manipulation cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 font-sans text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-cream ${connectionTone[connectionStatus]} ${connectionHover[connectionStatus]}`}
       >
-        <SignalMark state={qualityMarkState[quality]} size={14} decorative />
-        Signal: {qualityLabel[quality]}
+        <SignalMark state={connectionMarkState[connectionStatus]} size={14} decorative />
+        Signal: {connectionLabel[connectionStatus]}
       </button>
 
       <div
@@ -102,8 +97,7 @@ export function SignalStatusBadge({
           </button>
         </div>
         <div className="p-3">
-          <p>{qualityDetail[quality]}</p>
-          <p className="mt-1 text-ink/70">Updated 2s ago</p>
+          <p>{connectionDetail[connectionStatus]}</p>
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ActivityTimeline } from "@/components/activity-timeline";
 import { Pill } from "@/components/pill";
 import { PlayIcon } from "@/components/play-icon";
@@ -8,15 +8,7 @@ import { SignalMark } from "@/components/signal-mark";
 import { SignalStatusBadge } from "@/components/signal-status-badge";
 import { SignalWaveform } from "@/components/signal-waveform";
 import { startReplay } from "@/lib/api";
-import {
-  activityLabel,
-  DEMO_ELDERLY_PROFILE,
-  scenarios,
-  type Decision,
-  type DecisionSource,
-  type ScenarioKey,
-  type ScenarioState,
-} from "@/lib/scenarios";
+import { activityLabel, DEMO_ELDERLY_PROFILE, type ActivityClass, type Decision, type DecisionSource } from "@/lib/scenarios";
 import { useLiveSession } from "@/lib/use-live-session";
 
 /**
@@ -61,68 +53,52 @@ function formatImmobility(seconds: number | null): string {
   return `Still for ${m}:${s.toString().padStart(2, "0")}`;
 }
 
-function readScenarioFromLocation(): ScenarioKey {
-  const param = new URLSearchParams(window.location.search).get("scenario");
-  return param === "real_fall" || param === "false_positive" ? param : "idle";
+function activityText(activity: ActivityClass | null): string {
+  return activity ? activityLabel[activity] : "No recent activity";
 }
 
+function decisionText(decision: Decision | null): string {
+  return decision ? decisionLabel[decision] : "No decision yet";
+}
+
+type PendingScenario = "real_fall" | "false_positive" | null;
+
 export default function Home() {
-  const [scenario, setScenario] = useState<ScenarioKey>("idle");
-  const [isStarting, setIsStarting] = useState(false);
-  const mockState = scenarios[scenario];
-  const { samples, activityClass, sessionActive, timeline, status, notifications } = useLiveSession();
-  const isRunning = isStarting || sessionActive;
+  const [pendingScenario, setPendingScenario] = useState<PendingScenario>(null);
+  const { samples, activityClass, sessionActive, connectionStatus, timeline, status, notifications } =
+    useLiveSession();
+  // pendingScenario is set the instant a button is clicked and only cleared
+  // on failure or once the session genuinely ends, so it alone covers the
+  // whole disabled/"Running…" window — no separate isStarting flag needed.
+  const isRunning = pendingScenario !== null || sessionActive;
 
-  // Prefer live data once a real prediction has arrived; otherwise fall back
-  // to the button-driven mock state (same rule already used for Motion below).
-  const state: ScenarioState = status.currentActivity
-    ? {
-        ...mockState,
-        currentActivity: status.currentActivity,
-        immobilityDurationSeconds: status.immobilityDurationSeconds,
-        lastDecision: status.lastDecision ?? "OBSERVE",
-        timeline,
-        notifications,
-      }
-    : mockState;
-
-  async function handleSimulate(key: Exclude<ScenarioKey, "idle">) {
-    setScenario(key);
-    setIsStarting(true);
-    try {
-      await startReplay(key);
-    } catch (err) {
-      // Network error or a stray 409 (session already running) — the mock
-      // preview above already reflects the click either way, so just make
-      // sure the buttons don't stay stuck disabled. Logged (not surfaced in
-      // the UI) so a failed start during a live demo is at least debuggable.
-      console.error("Failed to start replay:", err);
-    } finally {
-      setIsStarting(false);
-    }
+  // Clear pendingScenario once sessionActive genuinely transitions to false
+  // (a session that was running just ended), following React's "store
+  // previous value in state, compare during render" pattern instead of an
+  // effect (avoids an extra render and the set-state-in-effect lint rule;
+  // refs can't be read/written during render under this project's lint
+  // config, so the previous value lives in state too).
+  const [prevSessionActive, setPrevSessionActive] = useState(sessionActive);
+  if (sessionActive !== prevSessionActive) {
+    setPrevSessionActive(sessionActive);
+    if (!sessionActive) setPendingScenario(null);
   }
 
-  // Deep-link the active scenario so a demo run can be reloaded or shared
-  // mid-recording, e.g. ?scenario=real_fall. Deliberately deferred to an
-  // effect rather than a useState lazy initializer: this page is statically
-  // prerendered, so reading window.location during render would return a
-  // different value at build time vs. on the client and cause a hydration
-  // mismatch. Reading it post-mount avoids that at the cost of one extra
-  // render right after mount.
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setScenario(readScenarioFromLocation());
-  }, []);
-
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    if (scenario === "idle") {
-      url.searchParams.delete("scenario");
-    } else {
-      url.searchParams.set("scenario", scenario);
+  async function handleSimulate(key: Exclude<PendingScenario, null>) {
+    setPendingScenario(key);
+    try {
+      await startReplay(key);
+      // Leave pendingScenario set — cleared above once sessionActive
+      // confirms the session actually ended, so the buttons stay
+      // disabled/labeled through the gap before the first SSE event arrives.
+    } catch (err) {
+      // Network error or a stray 409 (session already running) — logged
+      // (not surfaced in the UI) so a failed start during a live demo is at
+      // least debuggable rather than silently doing nothing.
+      console.error("Failed to start replay:", err);
+      setPendingScenario(null);
     }
-    window.history.replaceState(null, "", url);
-  }, [scenario]);
+  }
 
   return (
     <div className="flex flex-1 justify-center px-4 py-10 sm:px-8">
@@ -135,7 +111,7 @@ export default function Home() {
             </h1>
           </div>
 
-          <SignalStatusBadge quality="strong" />
+          <SignalStatusBadge connectionStatus={connectionStatus} />
 
           <div className="hidden h-6 w-px bg-rule lg:block" aria-hidden="true" />
 
@@ -146,11 +122,11 @@ export default function Home() {
               onClick={() => handleSimulate("real_fall")}
             >
               <PlayIcon />
-              {/* scenario stays "idle" if a reload seeded isRunning from
+              {/* pendingScenario is null if a reload seeded isRunning from
                   /status before any button was clicked or SSE data arrived —
                   in that case we don't know which demo is running, so both
                   buttons say so rather than only one guessing wrong. */}
-              {isRunning && (scenario === "real_fall" || scenario === "idle") ? "Running…" : "Simulate a fall"}
+              {isRunning && (pendingScenario === "real_fall" || pendingScenario === null) ? "Running…" : "Simulate a fall"}
             </button>
             <button
               className={buttonClass}
@@ -158,13 +134,15 @@ export default function Home() {
               onClick={() => handleSimulate("false_positive")}
             >
               <PlayIcon />
-              {isRunning && (scenario === "false_positive" || scenario === "idle") ? "Running…" : "Simulate a false alarm"}
+              {isRunning && (pendingScenario === "false_positive" || pendingScenario === null)
+                ? "Running…"
+                : "Simulate a false alarm"}
             </button>
           </div>
         </header>
 
         <p aria-live="polite" className="sr-only">
-          {activityLabel[state.currentActivity]}. {decisionLabel[state.lastDecision]}.
+          {activityText(status.currentActivity)}. {decisionText(status.lastDecision)}.
         </p>
 
         <section className="flex flex-col gap-4 rounded-lg border border-rule bg-panel p-5 shadow-sm">
@@ -179,17 +157,25 @@ export default function Home() {
                   <span className="text-ink/70">· {DEMO_ELDERLY_PROFILE.mobility_level} mobility</span>
                 </h2>
                 <div className="mt-2 flex flex-wrap items-center gap-4">
-                  <Pill>{activityLabel[state.currentActivity]}</Pill>
-                  <span className="font-sans text-xs text-ink/70">
-                    {formatImmobility(state.immobilityDurationSeconds)}
-                  </span>
-                  <Pill tone={decisionTone[state.lastDecision]}>
-                    {decisionLabel[state.lastDecision]}
+                  <Pill>{activityText(status.currentActivity)}</Pill>
+                  {status.currentActivity && (
+                    <span className="font-sans text-xs text-ink/70">
+                      {formatImmobility(status.immobilityDurationSeconds)}
+                    </span>
+                  )}
+                  <Pill tone={status.lastDecision ? decisionTone[status.lastDecision] : undefined}>
+                    {decisionText(status.lastDecision)}
                   </Pill>
                 </div>
               </div>
             </div>
-            <ActivityTimeline entries={state.timeline} />
+            {timeline.length > 0 ? (
+              <ActivityTimeline entries={timeline} />
+            ) : (
+              <p className="w-full text-center font-sans text-xs text-ink/50 sm:w-56">
+                No activity recorded yet
+              </p>
+            )}
           </div>
 
           <div className="border-t border-rule pt-4">
@@ -210,11 +196,11 @@ export default function Home() {
           <h2 className="font-sans text-xs font-medium uppercase tracking-wide text-ink/70">
             Decision log
           </h2>
-          {state.notifications.length === 0 && (
+          {notifications.length === 0 && (
             <p className="font-sans text-xs text-ink/50">Waiting for the first decision…</p>
           )}
           <ul className="flex flex-col gap-3">
-            {state.notifications.map((entry) => (
+            {notifications.map((entry) => (
               <li
                 key={entry.id}
                 className={`rounded border border-rule border-l-4 bg-cream/40 p-3 ${sourceAccent[entry.decisionSource]}`}
